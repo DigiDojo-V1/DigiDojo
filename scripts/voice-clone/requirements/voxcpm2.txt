@@ -1,0 +1,4 @@
+# VoxCPM2 engine venv (Python 3.11). On CUDA: run.py setup --cuda adds --torch-backend cu128.
+voxcpm==2.0.3
+soundfile
+numpy
