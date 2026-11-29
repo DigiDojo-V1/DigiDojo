@@ -38,9 +38,9 @@ const en = {
   "landing.section.help": "1930",
   "landing.hero.word1": "Digi",
   "landing.hero.word2": "Dojo",
-  "landing.hero.eyebrow": "Scam simulator · for 15–25",
+  "landing.hero.eyebrow": "Scam simulator",
   "landing.hero.blurb":
-    "Scam season is open. Practise against real scams inside fake versions of the apps they happen in.",
+    "Practise against real scams inside fake versions of the apps they happen in.",
   "landing.hero.scroll": "Scroll to explore",
   "landing.why.eyebrow": "Why it matters",
   "landing.why.title1": "One tap",

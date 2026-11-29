@@ -2,20 +2,45 @@
 
 import { ArrowRight, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/hooks";
 import { EntranceLink } from "./EntranceLink";
-import { useEngine } from "./engine";
-import { SECTIONS } from "./world";
+import { useEngine, useFrame } from "./engine";
+import { currentSection, SECTIONS } from "./world";
 
 const DISPLAY = "font-[family-name:var(--font-land-display)]";
 const MONO = "font-mono text-[10px] tracking-[0.18em] uppercase";
+const EASE = [0.7, 0, 0.2, 1] as const;
 
-/** Top bar: wordmark on the left, MENU on the right, and the full-screen section menu. */
+/** Three-line menu icon. */
+function MenuIcon() {
+  return (
+    <span aria-hidden className="flex w-5 flex-col gap-[5px]">
+      <span className="h-px w-full bg-current" />
+      <span className="h-px w-full bg-current" />
+      <span className="h-px w-3/5 bg-current" />
+    </span>
+  );
+}
+
+/**
+ * Top bar: the menu button and wordmark on the left, and the section menu as a drawer that
+ * slides in from the left, one row per section.
+ */
 export function LandingHeader() {
   const t = useT();
   const engine = useEngine();
   const [open, setOpen] = useState(false);
+  const currentRef = useRef(0);
+  const [current, setCurrent] = useState(0);
+
+  useFrame(({ camZ }) => {
+    const index = currentSection(camZ);
+    if (index !== currentRef.current) {
+      currentRef.current = index;
+      setCurrent(index);
+    }
+  });
 
   useEffect(() => {
     engine.lock(open);
@@ -26,6 +51,9 @@ export function LandingHeader() {
   }, [open, engine]);
 
   const go = (z: number) => {
+    // Unlock before scrolling: unlocking restarts the smooth scroller, which cancels any scroll
+    // already under way, so doing it after (when `open` turns false) would undo the jump.
+    engine.lock(false);
     setOpen(false);
     engine.scrollToZ(z);
     if (engine.isStatic) {
@@ -36,7 +64,17 @@ export function LandingHeader() {
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-4 text-[var(--land-fg)] sm:px-5">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center gap-5 px-4 py-4 text-[var(--land-fg)] sm:gap-6 sm:px-5">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={open}
+          className={`${MONO} pointer-events-auto tap-target flex items-center gap-2.5`}
+        >
+          <MenuIcon />
+          {t("landing.menu")}
+        </button>
+        <span aria-hidden className="h-4 w-px bg-current opacity-25" />
         <button
           type="button"
           onClick={() => go(SECTIONS[0].z)}
@@ -44,76 +82,100 @@ export function LandingHeader() {
         >
           {t("landing.brand")}
         </button>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          className={`${MONO} pointer-events-auto tap-target flex items-center gap-2.5`}
-        >
-          {t("landing.menu")}
-          <span aria-hidden className="flex w-5 flex-col gap-[5px]">
-            <span className="h-px w-full bg-current" />
-            <span className="h-px w-full bg-current" />
-          </span>
-        </button>
       </header>
 
       <AnimatePresence>
         {open && (
-          <motion.nav
-            aria-label={t("landing.menu")}
-            className="fixed inset-0 z-40 flex flex-col bg-[#e8e4de] px-5 pt-4 pb-8 text-[#121212] sm:px-10"
-            initial={{ clipPath: "inset(0 0 100% 0)" }}
-            animate={{ clipPath: "inset(0 0 0% 0)" }}
-            exit={{ clipPath: "inset(0 0 100% 0)" }}
-            transition={{ duration: 0.55, ease: [0.7, 0, 0.2, 1] }}
-          >
-            <div className="flex items-center justify-between">
-              <span className={`${DISPLAY} text-lg tracking-[0.06em] uppercase`}>
-                {t("landing.brand")}
-              </span>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className={`${MONO} tap-target flex items-center gap-2`}
-                autoFocus
-              >
-                {t("landing.menu.close")}
-                <X className="size-4" />
-              </button>
-            </div>
-            <ol className="mt-auto flex flex-col gap-1 sm:gap-0">
-              {SECTIONS.map((section, i) => (
-                <motion.li
-                  key={section.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25 + i * 0.04, duration: 0.5, ease: [0.2, 0.7, 0.2, 1] }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => go(section.z)}
-                    className="group flex items-baseline gap-4 text-left"
-                  >
-                    <span className="w-8 font-mono text-xs text-[#121212]/50">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span
-                      className={`${DISPLAY} text-[clamp(2.4rem,8vh,5rem)] leading-[0.95] uppercase transition-colors group-hover:text-[#2f3be0]`}
-                    >
-                      {t(section.label)}
-                    </span>
-                  </button>
-                </motion.li>
-              ))}
-            </ol>
-            <EntranceLink
-              className={`${MONO} mt-8 inline-flex items-center gap-2 self-start rounded-full bg-[#121212] px-5 py-3 text-[#e8e4de]`}
+          <>
+            <motion.div
+              aria-hidden
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-40 bg-[#121212]/45"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35 }}
+            />
+            <motion.nav
+              aria-label={t("landing.menu")}
+              className="fixed inset-y-0 left-0 z-50 flex w-full flex-col bg-[#e8e4de] text-[#121212] shadow-2xl sm:w-[440px]"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.5, ease: EASE }}
             >
-              {t("landing.menu.openApp")}
-              <ArrowRight className="size-3.5" />
-            </EntranceLink>
-          </motion.nav>
+              <div className="flex items-center justify-between px-4 py-4 sm:px-6">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className={`${MONO} tap-target flex items-center gap-2.5`}
+                  autoFocus
+                >
+                  <X className="size-4" />
+                  {t("landing.menu.close")}
+                </button>
+                <span className={`${DISPLAY} text-lg leading-none tracking-[0.06em] uppercase`}>
+                  {t("landing.brand")}
+                </span>
+              </div>
+
+              <ol className="flex-1 overflow-y-auto border-t border-[#121212]/12 px-2 py-3 sm:px-3">
+                {SECTIONS.map((section, i) => {
+                  const active = i === current;
+                  return (
+                    <motion.li
+                      key={section.id}
+                      initial={{ opacity: 0, x: -16 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        delay: 0.18 + i * 0.035,
+                        duration: 0.4,
+                        ease: [0.2, 0.7, 0.2, 1],
+                      }}
+                      className="border-b border-[#121212]/10 last:border-b-0"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => go(section.z)}
+                        aria-current={active ? "location" : undefined}
+                        className={`group my-1 flex w-full items-center gap-4 rounded-xl px-3 py-3.5 text-left transition-colors hover:bg-[#121212]/[0.06] focus-visible:bg-[#121212]/[0.06] focus-visible:outline-none ${
+                          active ? "bg-[#2f3be0]/[0.08] text-[#2f3be0]" : ""
+                        }`}
+                      >
+                        <span
+                          className={`w-6 shrink-0 font-mono text-[11px] tabular-nums ${
+                            active ? "text-[#2f3be0]" : "text-[#121212]/45"
+                          }`}
+                        >
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span
+                          className={`${DISPLAY} flex-1 text-[1.95rem] leading-none tracking-[0.02em] uppercase transition-colors group-hover:text-[#2f3be0] sm:text-[2.2rem]`}
+                        >
+                          {t(section.label)}
+                        </span>
+                        <ArrowRight
+                          aria-hidden
+                          className={`size-4 shrink-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 ${
+                            active ? "opacity-100" : "-translate-x-1 opacity-30"
+                          }`}
+                        />
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </ol>
+
+              <div className="border-t border-[#121212]/12 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
+                <EntranceLink
+                  className={`flex w-full items-center justify-center gap-2.5 rounded-full bg-[#121212] px-5 py-4 font-mono text-[15px] tracking-[0.16em] text-[#e8e4de] uppercase transition-colors hover:bg-[#2f3be0]`}
+                >
+                  {t("landing.menu.openApp")}
+                  <ArrowRight className="size-[18px]" />
+                </EntranceLink>
+              </div>
+            </motion.nav>
+          </>
         )}
       </AnimatePresence>
     </>
