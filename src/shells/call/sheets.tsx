@@ -6,7 +6,7 @@ import { Check, CheckCheck, Flag, IdCard, IndianRupee, Send, ShieldAlert, X } fr
 import { useT } from "@/i18n/hooks";
 import { cn } from "@/lib/utils";
 
-/** A bottom sheet over the call screen. */
+/** A bottom sheet over the call screen (in the phone mockup, over the mockup's screen). */
 function CallSheet({
   title,
   icon,
@@ -38,7 +38,7 @@ function CallSheet({
           initial={{ y: 60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: "spring", stiffness: 400, damping: 34 }}
-          className="relative mt-auto w-full max-w-[420px] rounded-t-3xl bg-white p-4 pb-6 text-slate-900 shadow-2xl"
+          className="relative mt-auto max-h-[85%] w-full max-w-[420px] overflow-y-auto rounded-t-3xl bg-white p-4 pb-6 text-slate-900 shadow-2xl lg:pb-9"
         >
           <div className="mb-3 flex items-center gap-2">
             {icon}
