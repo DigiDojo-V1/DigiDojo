@@ -23,6 +23,7 @@ export const taskScam = defineScenario({
     hinglish:
       "₹50 per like se shuru, phir ek “VIP task” jo tumhare paise maangta hai. Tum kitna aage jaoge?",
   },
+  image: "/dojos/easy-money/task-scam.jpg",
   legit: false,
   primer: {
     title: { en: "Small win first", hinglish: "Pehle chhota fayda" },

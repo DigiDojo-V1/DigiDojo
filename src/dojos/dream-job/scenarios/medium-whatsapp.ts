@@ -18,6 +18,7 @@ export const mediumWhatsapp = defineScenario({
     hinglish:
       "Ek normal sa dikhne wala recruiter message, phir WhatsApp pe screening aur ek chamakta hua offer email.",
   },
+  image: "/dojos/dream-job/medium-whatsapp.jpg",
   legit: false,
   primer: {
     title: { en: "Read the whole conversation", hinglish: "Poori baatcheet padho" },

@@ -15,6 +15,7 @@ export const paidUserStudy = defineScenario({
     hinglish:
       "Ek startup 30 minute ki video call ke ₹500 de raha hai, topic: tum bills kaise split karte ho. Accept karoge ya ignore?",
   },
+  image: "/dojos/easy-money/paid-user-study.jpg",
   legit: true,
   primer: {
     title: { en: "Not every offer is a scam", hinglish: "Har offer scam nahi hota" },
