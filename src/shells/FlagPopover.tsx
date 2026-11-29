@@ -117,7 +117,8 @@ export function FlagPopover({
             rows={2}
             autoComplete="off"
             placeholder={t("flag.notePlaceholder")}
-            className="mt-1.5 block w-full resize-none rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            // 16px on phones: iOS zooms the page into any smaller field it focuses.
+            className="mt-1.5 block w-full resize-none rounded-xl border border-slate-300 px-3 py-2 text-base text-slate-900 focus:border-slate-900 focus:outline-none sm:text-sm"
           />
           <span className="mt-1 flex justify-between text-[11px] text-slate-500">
             <span>{t("flag.notePrivacy")}</span>
@@ -128,32 +129,35 @@ export function FlagPopover({
         </label>
       )}
 
-      <div className="mt-4 flex gap-2">
-        {editing && (
+      {/* Pinned to the bottom while the reasons scroll, so Flag it stays in reach on a short phone. */}
+      <div className="sticky bottom-0 -mx-4 mt-2 bg-white px-4 pt-2 pb-4">
+        <div className="flex gap-2">
+          {editing && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="flex h-11 items-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700"
+            >
+              <Trash2 className="size-4" aria-hidden /> {t("flag.remove")}
+            </button>
+          )}
           <button
             type="button"
-            onClick={onRemove}
-            className="flex h-11 items-center gap-1.5 rounded-xl border border-slate-300 px-4 text-sm font-medium text-slate-700"
+            onClick={onSave}
+            disabled={!canSave}
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 text-sm font-semibold text-white disabled:bg-slate-300"
           >
-            <Trash2 className="size-4" aria-hidden /> {t("flag.remove")}
+            <Flag className="size-4" aria-hidden /> {editing ? t("flag.update") : t("flag.save")}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={!canSave}
-          className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 text-sm font-semibold text-white disabled:bg-slate-300"
+        </div>
+        {/* Always takes its space, so the buttons don't jump when a reason is picked. */}
+        <p
+          className={cn("mt-2 text-center text-xs text-slate-500", hint === null && "invisible")}
+          aria-live="polite"
         >
-          <Flag className="size-4" aria-hidden /> {editing ? t("flag.update") : t("flag.save")}
-        </button>
+          {hint ?? t("flag.pickReason")}
+        </p>
       </div>
-      {/* Always takes its space, so the buttons don't jump when a reason is picked. */}
-      <p
-        className={cn("mt-2 text-center text-xs text-slate-500", hint === null && "invisible")}
-        aria-live="polite"
-      >
-        {hint ?? t("flag.pickReason")}
-      </p>
     </>
   );
 
@@ -200,7 +204,7 @@ export function FlagPopover({
           transition={{ duration: 0.12 }}
           style={{ top: place?.top ?? 0, left: place?.left ?? 0 }}
           className={cn(
-            "absolute max-h-[calc(100dvh-24px)] w-[380px] overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-black/10 outline-none",
+            "absolute max-h-[calc(100dvh-24px)] w-[380px] overflow-y-auto rounded-2xl bg-white p-4 pb-0 shadow-2xl ring-1 ring-black/10 outline-none",
             place === null && "invisible",
           )}
         >
@@ -225,7 +229,7 @@ export function FlagPopover({
         initial={{ y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.18 }}
-        className="relative max-h-[85dvh] w-full max-w-[420px] overflow-y-auto rounded-t-3xl bg-white p-4 pb-6 shadow-2xl md:max-w-[640px]"
+        className="relative max-h-[85dvh] w-full max-w-[420px] overflow-y-auto rounded-t-3xl bg-white p-4 pb-0 shadow-2xl md:max-w-[640px]"
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" aria-hidden />
         {body}

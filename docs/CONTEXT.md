@@ -70,8 +70,8 @@ src/
     instagram/                         # Instagram replica (real logo and UI, by request): web inbox on desktop, DM thread on phones
     MailShell.tsx                      # Gmail replica (real logo and UI, by request): Android app on phones, Gmail web on desktop
     gmail/                             # Gmail logo, fonts and attachment icons
-    PhoneFrame.tsx                     # phone mockup for phone-only apps on desktop
-    panel-slot.tsx                     # <DojoPanel> / useInDojoPanel(): render game controls into the docked panel
+    PhoneFrame.tsx                     # phone mockup (Dynamic Island, no logo) for phone-only apps on desktop
+    panel-slot.tsx                     # <DojoPanel> / useInDojoPanel(): render game controls (or a call's transcript, slot="feed") into the docked panel
     SmsShell.tsx                       # placeholder in scaffold
     UpiShell.tsx                       # placeholder in scaffold
     CallShell.tsx                      # placeholder in scaffold
@@ -149,6 +149,9 @@ type ScenarioNode =
       body: LocalizedText;
       moneyDelta?: number; // rupees, negative = lost
       rewindToNodeId?: string;
+      // The money drain before the outcome card (loss, partial-loss, compromised only):
+      cascade?: { text: LocalizedText; amount?: number }[]; // 1–4 phone alerts, see below
+      balanceBefore?: number; // the player's balance before the loss, if the story gives one
     };
 
 interface Message {
@@ -165,6 +168,19 @@ interface Choice {
   nextNodeId: string;
 }
 ```
+
+### The money drain and the First-Hour card
+
+When an outcome loses money (`moneyDelta < 0`) or has a `cascade`, the player sees a short drain before the outcome card: a "Payment successful" tick, the cascade's alerts stacking in like phone notifications, the rupees rolling, then the camera pulls back and the loss shows large in red. A tap skips it; with reduced motion it shows still.
+
+- **`cascade`**: one to four alerts, written as the fake phone would show them. Use fictional banks (Nimbus Bank) and masked numbers (`A/c XX4821`).
+  - A debit has an `amount` in rupees: `{ text: "Nimbus Bank: A/c XX4821 debited ₹1,000 by UPI to TASKEARN VIP.", amount: 1000 }`.
+  - Money that came back earlier (a bait payout) is a negative amount, so the total still matches `moneyDelta`.
+  - An access alert has no amount: `{ text: "Your recovery email was changed." }`. Compromised outcomes use these.
+- **`balanceBefore`**: if set, the drain rolls the balance down from it; otherwise the lost amount counts up from ₹0.
+- With no `cascade`, a money loss shows one generic debit banner for the full amount.
+
+Loss, partial-loss and compromised outcome cards also show the First-Hour card (call 1930, file at cybercrime.gov.in, tell the bank, keep evidence). It's UI, not scenario data; `debrief.realWorldAction` stays as it is.
 
 ### Evidence, email and triage (added for Dream Job)
 
@@ -211,6 +227,7 @@ interface Address { id: string; address: string; redFlagId?: string }
 Validation (in `defineScenario` during dev and in `tests/scenarios.test.ts`):
 
 - `startNodeId`, every `nextNodeId` and every `rewindToNodeId` points to an existing node (rewinds point to a non-outcome node).
+- An outcome's `cascade` is for loss, partial-loss and compromised outcomes only. When every item has an `amount`, the amounts add up to `-moneyDelta`. `balanceBefore` needs a negative `moneyDelta` and must cover it.
 - Every `redFlagId` exists in `redFlags`, and every red flag is used by at least one flaggable item.
 - Every `evidence` id and attachment `documentId` is a panel.
 - Every scenario can reach at least one outcome.
@@ -260,16 +277,17 @@ type CallEvent =
   | { kind: "payment"; payee: LocalizedText; amount: number; note?: LocalizedText; cue: string }
   | { kind: "document"; app: "whatsapp" | "sms"; sender: LocalizedText; fileName: string; panelId: string; cue: string };
 // Signals: "<smsId>.read" (the player said the code out loud), "<paymentId>.paid" / ".declined",
-// "<documentId>.opened", "<lifelineId>.sent".
+// "<documentId>.opened", "<lifelineId>.sent", and "call.reported" (the player blocked and reported the number).
 ```
 
-- **Flow.** Ringing screen (Answer with voice / Answer without mic / Decline) → the call (captions, mute, a "My details" card, Flag, lifelines, hang up; texts, files and payment requests drop in when the caller calls `trigger_event`) → "Call ended" → the outcome's next node → … → debrief. Without `GEMINI_API_KEY`, or without a mic, Answer goes to `scriptedNodeId`.
-- **Scripted calls** are ordinary `thread` nodes with `app: "call"` (`CallShell`): caller lines are captions the player can highlight, optionally read aloud by the browser. A choice with `hangUp: true` is the red button; give every call screen exactly one. Long `system` lines (a text arriving mid-call) are drawn as flaggable notification cards. `app: "sms"` threads use `SmsShell`.
+- **Flow.** Ringing screen (Answer with voice / Answer without mic / Decline) → a "Connecting your call" loading screen (mic, setting up, connecting; Cancel goes back to ringing) → the call (captions, mute, a "My details" card, Flag, Report, lifelines, hang up; texts, files and payment requests drop in when the caller calls `trigger_event`) → "Call ended" (with "Block & report this number") → a "Reviewing your call" loading screen while the judge works → the outcome's next node → … → debrief. On desktop the phone shows only a plain call screen (caller, timer, Speaker / Mute / End; the other buttons are for looks), and the Dojo panel holds the transcript with its Captions switch, Flag, lifelines, My details and Report. On phones there is no panel, so the call is exactly one screen tall: captions scroll between the caller and the buttons, which never move.
+- **Reporting.** Report (during the call, or on the "Call ended" screen) blocks and reports the number, records `call.reported` and hangs up. On a scam call it's a full-marks exit; on a genuine call it's a mistake (check the number on your card first). The call is only saved and reviewed when the player leaves "Call ended", so a report made there counts. Without `GEMINI_API_KEY`, or without a mic, Answer goes to `scriptedNodeId`.
+- **Scripted calls** are ordinary `thread` nodes with `app: "call"` (`CallShell`): caller lines are captions the player can highlight (on desktop, in the Dojo panel's transcript), optionally read aloud by the browser. A choice with `hangUp: true` is the red button; give every call screen exactly one. Long `system` lines (a text arriving mid-call) are drawn as flaggable notification cards. `app: "sms"` threads use `SmsShell`.
 - **Where a call leads.** An outcome whose `events` signals happened wins outright (reading out the OTP, paying). Otherwise the call judge picks by `when`, falling back to the last outcome.
-- **Call judge** (`POST /api/call/report`, `src/server/call-api.ts`). After the call, a Gemini text model reads the transcript, the rubric (calibrated with the guide's example users) and the signals, and returns a rating out of 10 (Highly vulnerable < 4 ≤ Moderately safe < 8 ≤ Scam-savvy), what the player did well and wrong (quoting them), what to do better, which red flags the caller actually used, and which red flag each in-call Flag caught. If the judge fails, the player gets a rough local rating. The debrief shows it all as "Your call", with the transcript.
+- **Call judge** (`POST /api/call/report`, `src/server/call-api.ts`). After the call, a Gemini text model reads the transcript, the rubric (calibrated with the guide's example users) and the signals, and scores the player in four parts that add up to the rating out of 10 (Highly vulnerable < 4 ≤ Moderately safe < 8 ≤ Scam-savvy): kept their details safe (4), questioned the caller (2), didn't give in to pressure (2; "stayed calm" on a genuine call), ended it safely (2; "verified the right way" on a genuine call). It also returns what the player did well and wrong (quoting them), what to do better, which red flags the caller actually used, and which red flag each in-call Flag caught. The conversation scorer (`src/engine/call-score.ts`) scores the same four parts from the transcript itself: questions asked, refusals, a trusted channel named, card details said aloud, the code or money handed over, who hung up, a report filed. Its hard facts bind the judge (a detail said aloud caps "details safe", a code or payment caps the call at 2.5, a report lifts the exit on a scam call), and when the judge fails it gives the whole report, with moments worded by UI strings (`callScore.move.*`). The debrief shows it all as "Your call": the score, the part-by-part breakdown, the moments and the transcript.
 - **Scoring.** Red flags heard on a call join the normal debrief (`where: "call"`): flagged with the right reason = caught, wrong reason = spotted, heard but not flagged = missed. In-call flags that match nothing are false alarms. Every red flag still needs a carrier in the scripted call (the "every red flag is used" rule still applies).
 - **Security.** The Gemini key never reaches the browser. `POST /api/call/token` builds the whole session config (system prompt, voice, tools) from scenario data and mints a single-use token with that config locked. The browser talks to the Live API directly with it. Both endpoints are rate limited. Our server never stores or logs audio or transcripts. See `docs/DEPLOY_AI.md`.
-- **English and Hindi only.** The speech-to-text is told to expect only `en` and `hi` (`CALL_LANGUAGES`) for both sides, with a vocabulary of call jargon (OTP, KYC, Aadhaar…), both names, the player's made-up details and the node's `agent.vocabulary`, so Indian players are heard accurately. The caller is told never to speak any other language. OTP detection also reads Devanagari digits and Hindi number words.
+- **English and Hindi only.** The speech-to-text is told to expect only `en` and `hi` (`CALL_LANGUAGES`) for both sides, with a vocabulary of call jargon (OTP, KYC, Aadhaar…), both names, the player's made-up details and the node's `agent.vocabulary`, so Indian players are heard accurately. The caller is told never to speak any other language, and to keep one steady Indian accent for the whole call whatever language the words are in (`ACCENT_RULE`); the voice runs at temperature 0.7 so it drifts less. OTP detection also reads Devanagari digits and Hindi number words.
 - **Never collect real secrets.** The player gets a made-up identity card, every OTP is generated per call, payments are simulated, and the ringing screen says never to say real details.
 - New tactics: `fear`, `blocks-verification`, `fake-proof`, `secret-code`, `small-ask`, `pay-to-clear`.
 

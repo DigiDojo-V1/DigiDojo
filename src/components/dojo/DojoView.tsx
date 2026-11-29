@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronLeft } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { BIG_CARD, CARD_PAD } from "@/components/home/HomeShell";
 import { DISPLAY, MONO } from "@/components/landing/styles";
@@ -17,6 +18,8 @@ export interface DojoViewScenario {
   href: string;
   title: LocalizedText;
   summary: LocalizedText;
+  /** Illustration path under /public. Without it the card's art area stays empty. */
+  image?: string;
 }
 
 export interface DojoViewProps {
@@ -44,7 +47,7 @@ export function DojoView({ order, name, tagline, takeaways, scenarios }: DojoVie
             <Link
               href={APP_HOME}
               aria-label={t("nav.backToHome")}
-              className="mr-1 -ml-2 flex size-8 items-center justify-center rounded-full transition hover:bg-black/5"
+              className="tap-target mr-1 -ml-2 flex size-8 items-center justify-center rounded-full transition hover:bg-black/5"
             >
               <ChevronLeft aria-hidden className="size-4" />
             </Link>
@@ -113,13 +116,21 @@ function ScenarioCard({ scenario, index }: { scenario: DojoViewScenario; index: 
   const text = useText();
   const hydrated = useHydrated();
   const done = useProgressStore((s) => s.completed[scenario.key] === true) && hydrated;
+  const hasImage = scenario.image !== undefined;
 
+  // Phones: a compact row (the illustration as a thumbnail on the left, if there is one), so a
+  // dojo's scenarios fit on a screen or two. From sm: the tall card, art in the middle.
   return (
     <Link
       href={scenario.href}
-      className="group flex min-h-[320px] w-full flex-col rounded-[22px] bg-white/60 p-5 ring-1 ring-black/10 transition hover:bg-white/80 hover:ring-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/40 active:scale-[0.99] sm:min-h-[clamp(380px,55dvh,520px)]"
+      className={cn(
+        "group w-full rounded-[22px] bg-white/60 p-4 ring-1 ring-black/10 transition hover:bg-white/80 hover:ring-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/40 active:scale-[0.99] sm:flex sm:min-h-[clamp(380px,55dvh,520px)] sm:flex-col sm:p-5",
+        hasImage
+          ? "grid grid-cols-[88px_1fr] items-start gap-x-4 sm:items-stretch"
+          : "flex flex-col",
+      )}
     >
-      <div className="flex items-center justify-between">
+      <div className="col-start-2 flex items-center justify-between">
         <span className={`${MONO} text-black/55 tabular-nums`}>
           {String(index + 1).padStart(2, "0")}
         </span>
@@ -131,11 +142,32 @@ function ScenarioCard({ scenario, index }: { scenario: DojoViewScenario; index: 
         <span className="sr-only">{t(done ? "progress.completed" : "progress.notCompleted")}</span>
       </div>
 
-      {/* Reserved for the scenario's illustration. Empty for now. */}
-      <div data-slot="art" aria-hidden className="flex-1" />
+      {/* The scenario's square illustration; the space below it pushes the title to the bottom. */}
+      <div
+        data-slot="art"
+        aria-hidden
+        className={cn(
+          "sm:flex-1",
+          hasImage ? "col-start-1 row-span-3 row-start-1" : "hidden sm:block",
+        )}
+      >
+        {scenario.image !== undefined && (
+          <div className="relative aspect-square w-full sm:my-4">
+            <Image
+              src={scenario.image}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 88px"
+              className="rounded-xl object-cover ring-1 ring-black/5 sm:rounded-2xl"
+            />
+          </div>
+        )}
+      </div>
 
-      <h3 className="text-lg leading-snug font-semibold">{text(scenario.title)}</h3>
-      <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-black/60">
+      <h3 className="col-start-2 mt-2 text-base leading-snug font-semibold sm:mt-0 sm:text-lg">
+        {text(scenario.title)}
+      </h3>
+      <p className="col-start-2 mt-1 line-clamp-3 text-sm leading-snug text-black/60 sm:mt-1.5">
         {text(scenario.summary)}
       </p>
     </Link>

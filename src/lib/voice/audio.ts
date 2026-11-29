@@ -6,6 +6,7 @@
 
 const INPUT_RATE = 16_000;
 const OUTPUT_RATE = 24_000;
+const EARPIECE_VOLUME = 0.35;
 /** 80 ms of audio per chunk sent. */
 const CHUNK_SAMPLES = 1280;
 
@@ -137,13 +138,20 @@ export async function startMic(onChunk: (base64: string) => void): Promise<Mic> 
 export class PcmPlayer {
   private ctx = new AudioContext({ sampleRate: OUTPUT_RATE });
   private analyser = this.ctx.createAnalyser();
+  private volume = this.ctx.createGain();
   private nextStart = 0;
   private sources = new Set<AudioBufferSourceNode>();
   private samples = new Float32Array(512);
 
   constructor() {
     this.analyser.fftSize = 512;
-    this.analyser.connect(this.ctx.destination);
+    this.analyser.connect(this.volume);
+    this.volume.connect(this.ctx.destination);
+  }
+
+  /** Speaker on plays at full volume; off is quiet, like holding the phone to your ear. */
+  setSpeaker(on: boolean): void {
+    this.volume.gain.value = on ? 1 : EARPIECE_VOLUME;
   }
 
   /** Browsers start audio only after a tap: call this from the Answer button. */

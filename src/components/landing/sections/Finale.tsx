@@ -2,11 +2,10 @@
 
 import { ArrowRight, Check, Copy, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/i18n/hooks";
-import { APP_HOME } from "@/lib/routes";
+import { EntranceLink } from "../EntranceLink";
 import { clamp, easeOutCubic, lerp } from "../camera";
 import { useEngine, WorldNode, type NodeFrame } from "../engine";
 import { Parachutist } from "../figures/Props";
@@ -190,7 +189,7 @@ function SourcesPanel({ open, onClose }: { open: boolean; onClose: () => void })
             <button
               type="button"
               onClick={onClose}
-              className={`${MONO} flex items-center gap-2`}
+              className={`${MONO} tap-target flex items-center gap-2`}
               autoFocus
             >
               {t("landing.menu.close")}
@@ -261,7 +260,7 @@ export function Finale() {
             <button
               type="button"
               onClick={copy}
-              className={`${MONO} inline-flex items-center gap-1.5 rounded-full border border-current/50 px-3 py-1.5 text-[8px] transition hover:border-current`}
+              className={`${MONO} tap-target inline-flex items-center gap-1.5 rounded-full border border-current/50 px-3 py-1.5 text-[8px] transition hover:border-current`}
             >
               {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
               {copied ? t("landing.finale.copied") : t("landing.finale.copy")}
@@ -271,17 +270,14 @@ export function Finale() {
             href="https://cybercrime.gov.in"
             target="_blank"
             rel="noreferrer"
-            className="text-[12px] underline-offset-2 opacity-60 hover:underline"
+            className="tap-target text-[12px] underline-offset-2 opacity-60 hover:underline"
           >
             {t("landing.finale.report")}
           </a>
-          <Link
-            href={APP_HOME}
-            className="group mt-5 inline-flex items-center gap-3 rounded-full bg-[var(--land-fg)] px-7 py-4 text-[15px] font-medium text-[var(--land-bg)] transition hover:gap-4"
-          >
+          <EntranceLink className="group mt-5 inline-flex items-center gap-3 rounded-full bg-[var(--land-fg)] px-7 py-4 text-[15px] font-medium text-[var(--land-bg)] transition hover:gap-4">
             {t("landing.finale.cta")}
             <ArrowRight aria-hidden className="size-4 transition group-hover:translate-x-0.5" />
-          </Link>
+          </EntranceLink>
         </div>
       </WorldNode>
 
@@ -296,13 +292,13 @@ export function Finale() {
           <button
             type="button"
             onClick={() => setSourcesOpen(true)}
-            className="uppercase hover:opacity-100"
+            className="tap-target uppercase hover:opacity-100"
           >
             {t("landing.footer.sources")}
           </button>
-          <Link href={APP_HOME} className="hover:opacity-100">
+          <EntranceLink className="tap-target hover:opacity-100">
             {t("landing.footer.openApp")}
-          </Link>
+          </EntranceLink>
           <span>{t("landing.footer.simulation")}</span>
           <span>{t("landing.footer.copyright")}</span>
         </nav>

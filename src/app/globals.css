@@ -4,6 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * DigiDojo's brand, from the landing page: bg-paper, text-ink, bg-paper-card, text-brand,
+ * text-thread. Loss red is only for money lost and safe green only for safe outcomes, so the
+ * colours become a signal. Both pass 4.5:1 on paper and paper-card.
+ */
+@theme {
+  --color-paper: rgb(232 228 222);
+  --color-ink: #121212;
+  --color-paper-card: #f3f1ec;
+  --color-brand: #ec7230;
+  --color-thread: #2f3be0;
+  --color-loss: #c40000;
+  --color-safe: #126b35;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -130,5 +145,23 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/*
+ * A thumb-sized hit area (at least 44 x 44 px, centred) for small controls that must keep their
+ * look: an invisible ::before past the box takes the tap. Positions the element (relative) unless
+ * it is already positioned, so don't put it on something absolute or fixed without checking.
+ */
+@utility tap-target {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
   }
 }

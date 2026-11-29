@@ -65,7 +65,7 @@ export function ProfileIntro({
         <button
           type="button"
           onClick={onContactClick}
-          className="mt-4 rounded-lg bg-[#efefef] px-4 py-1.5 text-sm font-semibold text-black hover:bg-[#dbdbdb]"
+          className="tap-target mt-4 rounded-lg bg-[#efefef] px-4 py-1.5 text-sm font-semibold text-black hover:bg-[#dbdbdb]"
         >
           {t("ig.viewProfile")}
         </button>

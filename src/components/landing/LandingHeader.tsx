@@ -2,10 +2,9 @@
 
 import { ArrowRight, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n/hooks";
-import { APP_HOME } from "@/lib/routes";
+import { EntranceLink } from "./EntranceLink";
 import { useEngine } from "./engine";
 import { SECTIONS } from "./world";
 
@@ -41,7 +40,7 @@ export function LandingHeader() {
         <button
           type="button"
           onClick={() => go(SECTIONS[0].z)}
-          className={`${DISPLAY} pointer-events-auto text-lg leading-none tracking-[0.06em] uppercase`}
+          className={`${DISPLAY} pointer-events-auto tap-target text-lg leading-none tracking-[0.06em] uppercase`}
         >
           {t("landing.brand")}
         </button>
@@ -49,7 +48,7 @@ export function LandingHeader() {
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={open}
-          className={`${MONO} pointer-events-auto flex items-center gap-2.5`}
+          className={`${MONO} pointer-events-auto tap-target flex items-center gap-2.5`}
         >
           {t("landing.menu")}
           <span aria-hidden className="flex w-5 flex-col gap-[5px]">
@@ -76,7 +75,7 @@ export function LandingHeader() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className={`${MONO} flex items-center gap-2`}
+                className={`${MONO} tap-target flex items-center gap-2`}
                 autoFocus
               >
                 {t("landing.menu.close")}
@@ -108,13 +107,12 @@ export function LandingHeader() {
                 </motion.li>
               ))}
             </ol>
-            <Link
-              href={APP_HOME}
+            <EntranceLink
               className={`${MONO} mt-8 inline-flex items-center gap-2 self-start rounded-full bg-[#121212] px-5 py-3 text-[#e8e4de]`}
             >
               {t("landing.menu.openApp")}
               <ArrowRight className="size-3.5" />
-            </Link>
+            </EntranceLink>
           </motion.nav>
         )}
       </AnimatePresence>
