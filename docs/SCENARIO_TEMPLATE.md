@@ -92,6 +92,8 @@ Copy one block per ending.
 
 **Rule to remember (one line):**
 **Real-world action:** (e.g. "Call 1930 right away and report at cybercrime.gov.in")
+**Exit line:** (optional: what you'd actually send or say to get out, as a 19-year-old would. e.g. "I don't pay to work. Not interested." The player can edit and save it.)
+**Why this was safe:** (legit scenarios only, 2 to 4 short reasons: a known number, an expected request, no money or code asked for, a channel you can verify)
 
 ---
 
