@@ -37,6 +37,14 @@ CONFIG = {
                 # The denoiser can shift the voice slightly: only for the noisy take.
                 "ref-only-denoise": {"transcript": False, "noisy_only": True, "opts": {"denoise": True}},
                 "hifi-denoise": {"transcript": True, "noisy_only": True, "opts": {"denoise": True}},
+                # Round 2 (opt-in: only run when named in --modes). Tuning and slip tolerance
+                # for the winner of round 1, VoxCPM2 hifi.
+                "hifi-cfg1.5": {"transcript": True, "extra": True, "opts": {"cfg_value": 1.5}},
+                "hifi-cfg2.5": {"transcript": True, "extra": True, "opts": {"cfg_value": 2.5}},
+                "hifi-steps25": {"transcript": True, "extra": True, "opts": {"inference_timesteps": 25}},
+                # The app only knows the script, not what the player actually said: pass the
+                # script as prompt_text instead of the confirmed transcript.
+                "hifi-script": {"transcript": "script", "extra": True},
             },
             # cfg 1.5-1.6 is steadier on noisy input (VoxCPM docs); 2.0 otherwise.
             "noisy_opts": {"cfg_value": 1.6},
@@ -84,6 +92,13 @@ CONFIG = {
 def load_lines() -> dict:
     data = json.loads((VC / "lines.json").read_text(encoding="utf-8"))
     return {line["id"]: line for line in data["lines"]}
+
+
+def script_text(ref_name: str) -> str | None:
+    """What the reference's speaker was asked to read (scripts.json), or None for cuts."""
+    scripts = json.loads((VC / "scripts.json").read_text(encoding="utf-8"))
+    rec = scripts["recordings"].get(ref_name)
+    return " ".join(scripts["takes"][t] for t in rec["takes"]) if rec else None
 
 
 def load_refs() -> dict:
@@ -149,6 +164,8 @@ def build_jobs(*, machine: str, platform: str, device: str, engines=None, refs=N
                 for mode, mcfg in ecfg["modes"].items():
                     if modes and mode not in modes:
                         continue
+                    if mcfg.get("extra") and not (modes and mode in modes):
+                        continue  # round-2 modes run only when named
                     if mcfg.get("noisy_only") and not ref.get("noisy"):
                         continue  # not a real combination, so not worth a skip line
                     if line["lang"] not in ecfg["langs"]:
@@ -163,6 +180,12 @@ def build_jobs(*, machine: str, platform: str, device: str, engines=None, refs=N
                     if mcfg["transcript"] and not ref.get("transcript"):
                         skip(engine, mode, ref_name, line_id, "no confirmed transcript (recordings/<name>.txt)")
                         continue
+                    transcript = ref.get("transcript") if mcfg["transcript"] else None
+                    if mcfg["transcript"] == "script":
+                        transcript = script_text(ref_name)
+                        if transcript is None or transcript.strip() == (ref.get("transcript") or "").strip():
+                            skip(engine, mode, ref_name, line_id, "script matches the transcript: nothing to test")
+                            continue
                     limit = ecfg.get("max_ref_seconds")
                     if limit and ref.get("seconds") and ref["seconds"] > limit:
                         skip(engine, mode, ref_name, line_id, f"reference {ref['seconds']:.1f} s > {limit:.0f} s limit")
@@ -177,7 +200,7 @@ def build_jobs(*, machine: str, platform: str, device: str, engines=None, refs=N
                             "seed": BASE_SEED + take - 1 if ecfg.get("seeded") else None,
                             "ref": {"name": ref_name, "lang": ref["lang"], "kind": ref["kind"],
                                     "noisy": bool(ref.get("noisy")), "seconds": ref.get("seconds"),
-                                    "transcript": ref.get("transcript") if mcfg["transcript"] else None,
+                                    "transcript": transcript,
                                     "files": ref.get("files", {}), "source": ref.get("source"),
                                     "file": ecfg["ref_file"]},
                             "line": {"id": line_id, "lang": line["lang"], "text": line["text"],

@@ -9,7 +9,8 @@ publish or upload it; it points at biometric data.
 Rows are target line × reference, each with the friend's real reference pinned on top; cells
 are engine/mode clips. "Blind" shuffles the cells and hides names and metrics. Ratings (two
 1-5 scores per clip) live in the browser's localStorage; "Export ratings" downloads them as
-JSON and "Reveal" shows names plus average ratings per engine.
+JSON and "Reveal" shows names plus average ratings per engine. "Unrated only" hides clips
+that already have both ratings, for a later round.
 """
 
 import csv
@@ -153,6 +154,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
   <div class="base" id="baselines"></div>
   <div class="bar">
     <button id="blind" aria-pressed="false">Blind</button>
+    <button id="unrated" aria-pressed="false">Unrated only</button>
     <select id="lang" aria-label="Language"><option value="">All languages</option>
       <option value="hi">Hindi lines</option><option value="en">English lines</option></select>
     <select id="kind" aria-label="Reference"><option value="">All references</option>
@@ -181,7 +183,8 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
   let ratings = store.get(KEY, {});
   let seed = store.get(SEEDKEY, null);
   if (seed === null) { seed = Math.floor(Math.random() * 1e9); store.set(SEEDKEY, seed); }
-  let blind = false;
+  let blind = false, unratedOnly = false;
+  const isRated = (c) => { const r = ratings[c.path] || {}; return !!(r.like && r.natural); };
   const $ = (id) => document.getElementById(id);
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -252,6 +255,8 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
       if (lang && line.lang !== lang) continue;
       if (kind && ref.kind !== kind) continue;
       let cells = groups.get(k).slice().sort((a, b) => name(a).localeCompare(name(b)));
+      if (unratedOnly) cells = cells.filter((c) => !isRated(c));
+      if (!cells.length) continue;
       if (blind) cells = cells.map((c) => [rng(), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
       const sec = el("section", { class: "group" },
         el("div", { class: "ghead" }, el("h2", { text: `${lineId}  ←  ${refName}` }),
@@ -314,6 +319,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 
   $("blind").onclick = () => { blind = !blind; $("blind").setAttribute("aria-pressed", String(blind)); $("summary").hidden = true; render(); };
   $("reveal").onclick = () => { blind = false; $("blind").setAttribute("aria-pressed", "false"); render(); summary(); $("summary").scrollIntoView({ behavior: "smooth" }); };
+  $("unrated").onclick = () => { unratedOnly = !unratedOnly; $("unrated").setAttribute("aria-pressed", String(unratedOnly)); render(); };
   $("lang").onchange = render;
   $("kind").onchange = render;
   $("export").onclick = () => {
