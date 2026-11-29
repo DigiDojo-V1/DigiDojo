@@ -99,6 +99,12 @@ export const VoiceNoteSchema = z.strictObject({
   voice: z.enum(["male", "female"]).optional(),
   /** How it's spoken. Default "casual". */
   mood: z.enum(["casual", "urgent", "pleading"]).optional(),
+  /**
+   * What the player's cloned voice says instead of the stock recording, in the scenario's
+   * `voiceClone.lang` (Hindi in Devanagari, numbers in words). Needs `voiceClone` on the
+   * scenario. Not translated: the clone speaks this in every language; the transcript stays.
+   */
+  clone: z.string().trim().min(1).max(400).optional(),
 });
 export type VoiceNote = z.output<typeof VoiceNoteSchema>;
 
@@ -555,6 +561,19 @@ const ScenarioShape = z.strictObject({
       watchFor: z.array(LocalizedTextSchema).min(1).max(4).optional(),
     })
     .optional(),
+  /**
+   * Clone the player's own voice for the voice notes that have a `clone` line. After the
+   * primer the player records `script` aloud (15 to 20 s); a local model (scripts/voice-clone,
+   * `npm run voice-server`) copies the voice. Without the server, the stock voices play.
+   */
+  voiceClone: z
+    .strictObject({
+      /** The language the player reads and the clone speaks. */
+      lang: z.literal("hi"),
+      /** What the player reads aloud, in Devanagari. Doubles as the model's transcript. */
+      script: z.string().trim().min(40).max(600),
+    })
+    .optional(),
   startNodeId: kebabCase,
   nodes: z.record(kebabCase, ScenarioNodeSchema),
   /** Panels the player can open: profiles, company pages, web pages, PDFs. */
@@ -592,6 +611,22 @@ function checkScenarioGraph(s: ScenarioData, ctx: z.RefinementCtx): void {
 
   if (s.debrief.greenFlags !== undefined && !s.legit) {
     issue(["debrief", "greenFlags"], "greenFlags are for legit scenarios only");
+  }
+
+  const cloneLines = Object.values(s.nodes).flatMap((n) =>
+    n.kind === "thread" ? n.messages.filter((m) => m.voiceNote?.clone !== undefined) : [],
+  );
+  if (s.voiceClone !== undefined && cloneLines.length === 0) {
+    issue(["voiceClone"], "voiceClone needs at least one voice note with a clone line");
+  }
+  if (s.voiceClone !== undefined && (s.primer === undefined || s.coldRun === true)) {
+    issue(["voiceClone"], "voiceClone needs a primer: the record step opens from its Start button");
+  }
+  if (s.voiceClone === undefined && cloneLines.length > 0) {
+    issue(
+      ["voiceClone"],
+      `voice note "${cloneLines[0]!.id}" has a clone line but the scenario has no voiceClone`,
+    );
   }
 
   for (const [nodeId, node] of Object.entries(s.nodes)) {
