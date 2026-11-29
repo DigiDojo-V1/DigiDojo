@@ -12,7 +12,16 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "error",
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "src/components/ui/**"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "src/components/ui/**",
+    // The live voice-clone server's local Python env and Seed-VC checkout (gitignored).
+    "voice-server/.venv/**",
+    "voice-server/seed-vc/**",
+  ]),
 ]);
 
 export default eslintConfig;
