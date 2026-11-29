@@ -3,3 +3,6 @@ node_modules
 package-lock.json
 next-env.d.ts
 src/components/ui
+scripts/voice-clone/.venvs
+scripts/voice-clone/recordings
+scripts/voice-clone/out
