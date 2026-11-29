@@ -93,7 +93,7 @@ def main() -> int:
 
     def cached(path: Path, kind: str, fn):
         st = path.stat()
-        key = f"{path.relative_to(VC).as_posix()}|{st.st_size}|{int(st.st_mtime)}|{kind}"
+        key = f"{Path(os.path.relpath(path, VC)).as_posix()}|{st.st_size}|{int(st.st_mtime)}|{kind}"
         if key not in cache:
             v = fn()
             cache[key] = v.tolist() if isinstance(v, np.ndarray) else v

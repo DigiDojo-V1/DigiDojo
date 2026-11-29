@@ -195,11 +195,19 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
   const lineOf = Object.fromEntries(D.lines.map((l) => [l.id, l]));
   const rand = (s) => () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
 
-  // Baselines strip.
+  // Baselines strip: one chip per kind of pair, as a range; the pairs are in the tooltip.
+  const kinds = new Map();
   for (const b of D.baselines) {
-    $("baselines").append(el("span", { class: "chip", text: `${(+b.similarity).toFixed(2)} ${b.a} vs ${b.b} · ${b.what}` }));
+    const k = b.what.startsWith("same person") ? "Real him vs real him" : "A different speaker";
+    if (!kinds.has(k)) kinds.set(k, []);
+    kinds.get(k).push(b);
   }
-  if (D.baselines.length) $("baselines").prepend(el("span", { class: "muted", text: "ECAPA similarity scale:" }));
+  for (const [k, bs] of kinds) {
+    const v = bs.map((b) => +b.similarity);
+    $("baselines").append(el("span", { class: "chip", text: `${k}: ${Math.min(...v).toFixed(2)}–${Math.max(...v).toFixed(2)}`,
+      title: bs.map((b) => `${(+b.similarity).toFixed(3)}  ${b.a} vs ${b.b} (${b.what})`).join("\n") }));
+  }
+  if (D.baselines.length) $("baselines").prepend(el("span", { class: "muted", text: "Similarity scale (ECAPA):" }));
 
   // Group clips by line × reference.
   const groups = new Map();

@@ -11,7 +11,7 @@ Differences from the docs, checked against voxcpm 2.0.3:
     torchaudio.load, which needs ffmpeg (torchcodec) to be installed.
 """
 
-from common import log, main
+from common import log, main, ref_path
 
 MODEL_ID = "openbmb/VoxCPM2"
 DEFAULTS = {"cfg_value": 2.0, "inference_timesteps": 10}
@@ -61,6 +61,15 @@ def load(device: str, jobs=(), **_) -> str:
         if device == "cpu":
             raise
         _state["device"] = device
+        _fall_back(e)
+    # One tiny cloned generation so one-off first-call costs (kernel compilation, librosa's
+    # JIT when it first loads a reference) count as load time, not as the first clip's.
+    first_ref = next((ref_path(j) for j in jobs if ref_path(j)), None)
+    try:
+        _state["model"].generate(text="Warm up.", reference_wav_path=first_ref, max_len=32, retry_badcase=False)
+    except Exception as e:
+        if _state["device"] == "cpu":
+            raise
         _fall_back(e)
     return _state["device"]
 
