@@ -14,15 +14,29 @@ import {
   NoticeCaption,
   SpeakingBars,
 } from "./call/parts";
+import { CallTranscript } from "./call/CallTranscript";
+import { PhoneCallScreen } from "./call/PhoneCallScreen";
+import { DojoPanel, useInDojoPanel } from "./panel-slot";
 import type { ChatBubble, ShellProps } from "./types";
 
 /** System lines longer than this are drawn as a notification card rather than a status pill. */
 const NOTICE_MIN_CHARS = 60;
 
+/** A ref that runs once, when the element appears. */
+function scrollIntoPanel(el: HTMLElement | null) {
+  el?.scrollIntoView({ block: "nearest" });
+}
+
+function isNotice(m: ChatBubble): boolean {
+  return m.from === "system" && m.text.length > NOTICE_MIN_CHARS;
+}
+
 /**
  * A phone call with reply options: the caller's lines arrive as live captions (and, if the
  * player leaves the voice on, are read aloud by the browser). Caller lines can be highlighted
  * and flagged like any message. `contact.subtitle` is the number on screen.
+ *
+ * Desktop: the phone shows only the call, and the captions are the transcript in the Dojo panel.
  */
 export function CallShell({
   contact,
@@ -32,17 +46,83 @@ export function CallShell({
   hint,
   toolbar,
   footer,
+  onHangUp,
 }: ShellProps) {
   const t = useT();
   const locale = useLocale();
   const [since] = useState(() => Date.now());
   const [voice, setVoice] = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
+  const docked = useInDojoPanel();
   useSpeakCaptions(messages, voice, locale);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages.length, typing, footer]);
+
+  const status = typing ? (
+    <span className="flex items-center gap-1.5 text-sky-300">
+      <SpeakingBars /> {t("call.speaking")}
+    </span>
+  ) : (
+    <CallTimer since={since} />
+  );
+  const captions = (
+    <AnimatePresence initial={false}>
+      {messages.map((m) =>
+        // Things arriving on the phone (a text) are flaggable cards.
+        isNotice(m) ? (
+          <NoticeCaption key={m.id} text={m.text} targetId={m.flaggable ? m.id : undefined} />
+        ) : (
+          <CaptionCard
+            key={m.id}
+            who={m.from === "them" ? "caller" : m.from === "me" ? "player" : "system"}
+            text={m.text}
+            targetId={m.flaggable && m.from === "them" ? m.id : undefined}
+            sender={m.sender ?? contact.name}
+            youLabel={t("call.youSaid")}
+            inPanel={docked}
+          />
+        ),
+      )}
+    </AnimatePresence>
+  );
+
+  if (docked) {
+    // A text stays on the phone's screen until the player has answered the caller.
+    const notice = messages
+      .slice(messages.findLastIndex((m) => m.from === "me") + 1)
+      .find(isNotice);
+    return (
+      <MotionConfig reducedMotion="user">
+        <CallFrame fit>
+          {notice !== undefined && (
+            <div className="absolute inset-x-2 top-[54px] z-30">
+              <NoticeCaption
+                text={notice.text}
+                targetId={notice.flaggable ? notice.id : undefined}
+              />
+            </div>
+          )}
+          <PhoneCallScreen
+            name={contact.name}
+            number={contact.subtitle ?? ""}
+            status={status}
+            speaker={{ on: voice, onChange: setVoice }}
+            onEnd={onHangUp}
+          />
+        </CallFrame>
+        <CallTranscript toolbar={toolbar}>{captions}</CallTranscript>
+        {footer}
+        {/* On a short screen the choices can land below the fold: bring them into view. */}
+        {footer !== undefined && (
+          <DojoPanel>
+            <span ref={scrollIntoPanel} aria-hidden className="-mt-3 h-px shrink-0" />
+          </DojoPanel>
+        )}
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -70,20 +150,7 @@ export function CallShell({
           </button>
         </div>
 
-        <CallerHeader
-          name={contact.name}
-          number={contact.subtitle ?? ""}
-          compact
-          status={
-            typing ? (
-              <span className="flex items-center gap-1.5 text-sky-300">
-                <SpeakingBars /> {t("call.speaking")}
-              </span>
-            ) : (
-              <CallTimer since={since} />
-            )
-          }
-        />
+        <CallerHeader name={contact.name} number={contact.subtitle ?? ""} compact status={status} />
         {toolbar}
 
         <div className="flex flex-1 flex-col gap-2.5 px-3 pt-3 pb-4">
@@ -92,23 +159,7 @@ export function CallShell({
               <Flag className="size-3" aria-hidden /> {hint}
             </p>
           )}
-          <AnimatePresence initial={false}>
-            {messages.map((m) =>
-              // Long system lines are things arriving on the phone (a text): flaggable cards.
-              m.from === "system" && m.text.length > NOTICE_MIN_CHARS ? (
-                <NoticeCaption key={m.id} text={m.text} targetId={m.flaggable ? m.id : undefined} />
-              ) : (
-                <CaptionCard
-                  key={m.id}
-                  who={m.from === "them" ? "caller" : m.from === "me" ? "player" : "system"}
-                  text={m.text}
-                  targetId={m.flaggable && m.from === "them" ? m.id : undefined}
-                  sender={m.sender ?? contact.name}
-                  youLabel={t("call.youSaid")}
-                />
-              ),
-            )}
-          </AnimatePresence>
+          {captions}
         </div>
         {footer}
         <div ref={endRef} />

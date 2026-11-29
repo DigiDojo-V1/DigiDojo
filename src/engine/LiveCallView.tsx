@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import {
   Captions,
@@ -28,8 +28,10 @@ import {
   RoundButton,
   SpeakingBars,
 } from "@/shells/call/parts";
+import { CallTranscript, FollowScroll } from "@/shells/call/CallTranscript";
 import { IncomingCall } from "@/shells/call/IncomingCall";
 import { CallLoadingScreen, useTimedStep } from "@/shells/call/LoadingScreens";
+import { PhoneCallScreen } from "@/shells/call/PhoneCallScreen";
 import { PhoneNotifications } from "@/shells/call/PhoneNotifications";
 import {
   LifelineSheet,
@@ -38,8 +40,9 @@ import {
   PersonaSheet,
   ReportSheet,
 } from "@/shells/call/sheets";
-import { VideoFeed } from "@/shells/call/VideoFeed";
-import { liveFlagTactics, resolveOutcome } from "./live-call";
+import { RecordingTimer, VideoFeed } from "@/shells/call/VideoFeed";
+import { DojoPanel, useInDojoPanel, usePanelFlags } from "@/shells/panel-slot";
+import { liveFlagTactics, resolveOutcome, type CallTurn } from "./live-call";
 import { useEvidence } from "./PlayViews";
 import type { LiveCallNode, Scenario, Tactic } from "./schema";
 import { useRunStore } from "./store";
@@ -77,6 +80,9 @@ export function LiveCallView({
   const [sheet, setSheet] = useState<Sheet>(null);
   const [lifelineState, setLifelineState] = useState<Record<string, "sent" | "replied">>({});
   const [flagNote, setFlagNote] = useState(false);
+  // Desktop: the phone shows only the call; the transcript and game buttons are in the panel.
+  const docked = useInDojoPanel();
+  usePanelFlags(call.flags.length);
 
   useEffect(() => {
     let live = true;
@@ -177,6 +183,21 @@ export function LiveCallView({
     );
   }
 
+  const transcript = docked && (
+    <CallTranscript
+      captions={{ on: captions, onChange: setCaptions }}
+      speaking={call.phase === "active" && lastSpeaker(call.turns) === "caller"}
+      empty={lastSpeaker(call.turns) === undefined ? t("call.captionsEmpty") : undefined}
+    >
+      <CaptionList
+        turns={call.turns}
+        callerName={caller.name}
+        youLabel={t("call.youSaid")}
+        inPanel
+      />
+    </CallTranscript>
+  );
+
   if (call.phase === "ended") {
     const endedKey =
       call.endedBy === "player"
@@ -228,11 +249,12 @@ export function LiveCallView({
             {t("call.continue")}
           </Button>
         </div>
+        {transcript}
       </CallFrame>
     );
   }
 
-  // Active call: one screen tall, captions scrolling between the caller and the buttons.
+  // Active call, one screen tall. Phones: captions scroll between the caller and the buttons.
   const lifelines = node.lifelines ?? [];
   const openNotice = (id: string) => {
     const notice = call.notices.find((n) => n.id === id);
@@ -261,79 +283,134 @@ export function LiveCallView({
           onDismiss={call.dismissNotice}
         />
 
-        {video ? (
-          <div className="shrink-0 pt-3">
-            <VideoFeed
-              name={caller.name}
-              label={caller.label}
-              level={call.callerLevel}
-              since={call.connectedAt}
-            />
-          </div>
-        ) : (
-          <div className="shrink-0">
-            <CallerHeader
+        {docked ? (
+          <>
+            <PhoneCallScreen
               {...caller}
+              video={video}
               level={call.callerLevel}
-              status={<CallTimer since={call.connectedAt} />}
+              status={
+                video ? (
+                  <RecordingTimer since={call.connectedAt} />
+                ) : (
+                  <CallTimer since={call.connectedAt} />
+                )
+              }
+              mute={{ on: call.muted, onChange: call.setMuted }}
+              speaker={{ on: call.speaker, onChange: call.setSpeaker }}
+              onEnd={call.hangUp}
             />
-          </div>
+            {transcript}
+            <DojoPanel>
+              {flagNote && (
+                <p role="status" className="text-center text-xs text-muted-foreground">
+                  {t("call.flag.saved")}
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  className="col-span-2 h-11 bg-red-600 text-white hover:bg-red-500"
+                  onClick={() => setSheet("flag")}
+                >
+                  <Flag className="size-4" aria-hidden /> {t("call.flag.last")}
+                </Button>
+                {lifelines.map((lifeline) => (
+                  <Button
+                    key={lifeline.id}
+                    variant="outline"
+                    className="col-span-2 h-10"
+                    onClick={() => setSheet({ lifeline: lifeline.id })}
+                  >
+                    <MessageCircleHeart className="size-4" aria-hidden />
+                    {t("call.lifeline.button")(text(lifeline.name))}
+                  </Button>
+                ))}
+                <Button variant="outline" className="h-10" onClick={() => setSheet("persona")}>
+                  <IdCard className="size-4" aria-hidden /> {t("call.details")}
+                </Button>
+                <Button variant="outline" className="h-10" onClick={() => setSheet("report")}>
+                  <ShieldAlert className="size-4" aria-hidden /> {t("call.report")}
+                </Button>
+              </div>
+            </DojoPanel>
+          </>
+        ) : (
+          <>
+            {video ? (
+              <div className="shrink-0 pt-3">
+                <VideoFeed
+                  name={caller.name}
+                  label={caller.label}
+                  level={call.callerLevel}
+                  since={call.connectedAt}
+                />
+              </div>
+            ) : (
+              <div className="shrink-0">
+                <CallerHeader
+                  {...caller}
+                  level={call.callerLevel}
+                  status={<CallTimer since={call.connectedAt} />}
+                />
+              </div>
+            )}
+
+            <LiveCaptions
+              show={captions}
+              turns={call.turns}
+              callerName={caller.name}
+              youLabel={t("call.youSaid")}
+              emptyLabel={t("call.captionsEmpty")}
+            />
+
+            <div className="z-30 shrink-0 space-y-4 border-t border-white/10 bg-slate-950/90 px-4 pt-4 pb-6">
+              {flagNote && (
+                <p role="status" className="text-center text-xs text-white/70">
+                  {t("call.flag.saved")}
+                </p>
+              )}
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-3">
+                <RoundButton
+                  icon={call.muted ? MicOff : Mic}
+                  label={t(call.muted ? "call.unmute" : "call.mute")}
+                  active={call.muted}
+                  onClick={() => call.setMuted(!call.muted)}
+                />
+                <RoundButton
+                  icon={Captions}
+                  label={t("call.captions")}
+                  active={captions}
+                  onClick={() => setCaptions((c) => !c)}
+                />
+                <RoundButton
+                  icon={IdCard}
+                  label={t("call.details")}
+                  onClick={() => setSheet("persona")}
+                />
+                <RoundButton
+                  icon={Flag}
+                  label={t("call.flag")}
+                  badge={call.flags.length}
+                  onClick={() => setSheet("flag")}
+                />
+                <RoundButton
+                  icon={ShieldAlert}
+                  label={t("call.report")}
+                  onClick={() => setSheet("report")}
+                />
+                {lifelines.map((lifeline) => (
+                  <RoundButton
+                    key={lifeline.id}
+                    icon={MessageCircleHeart}
+                    label={t("call.lifeline.button")(text(lifeline.name))}
+                    onClick={() => setSheet({ lifeline: lifeline.id })}
+                  />
+                ))}
+              </div>
+              <HangUpButton onClick={call.hangUp} />
+            </div>
+          </>
         )}
-
-        <LiveCaptions
-          show={captions}
-          turns={call.turns}
-          callerName={caller.name}
-          youLabel={t("call.youSaid")}
-          emptyLabel={t("call.captionsEmpty")}
-        />
-
-        <div className="z-30 shrink-0 space-y-4 border-t border-white/10 bg-slate-950/90 px-4 pt-4 pb-6">
-          {flagNote && (
-            <p role="status" className="text-center text-xs text-white/70">
-              {t("call.flag.saved")}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-3">
-            <RoundButton
-              icon={call.muted ? MicOff : Mic}
-              label={t(call.muted ? "call.unmute" : "call.mute")}
-              active={call.muted}
-              onClick={() => call.setMuted(!call.muted)}
-            />
-            <RoundButton
-              icon={Captions}
-              label={t("call.captions")}
-              active={captions}
-              onClick={() => setCaptions((c) => !c)}
-            />
-            <RoundButton
-              icon={IdCard}
-              label={t("call.details")}
-              onClick={() => setSheet("persona")}
-            />
-            <RoundButton
-              icon={Flag}
-              label={t("call.flag")}
-              badge={call.flags.length}
-              onClick={() => setSheet("flag")}
-            />
-            <RoundButton
-              icon={ShieldAlert}
-              label={t("call.report")}
-              onClick={() => setSheet("report")}
-            />
-            {lifelines.map((lifeline) => (
-              <RoundButton
-                key={lifeline.id}
-                icon={MessageCircleHeart}
-                label={t("call.lifeline.button")(text(lifeline.name))}
-                onClick={() => setSheet({ lifeline: lifeline.id })}
-              />
-            ))}
-          </div>
-          <HangUpButton onClick={call.hangUp} />
-        </div>
 
         {sheet === "persona" && (
           <PersonaSheet
@@ -392,16 +469,49 @@ export function LiveCallView({
             onDecline={() => call.respondPayment(false)}
           />
         )}
-        {evidence.sheet}
       </CallFrame>
+      {/* Opens over the whole app area, not inside the phone mockup. */}
+      {evidence.sheet}
     </MotionConfig>
   );
 }
 
-/**
- * Everything said so far, newest at the bottom. It scrolls inside the space between the caller
- * and the buttons, following new lines unless the player has scrolled up to reread.
- */
+/** Who spoke last, or undefined before anyone has. */
+function lastSpeaker(turns: readonly CallTurn[]): CallTurn["who"] | undefined {
+  return turns.findLast((turn) => turn.text.trim() !== "")?.who;
+}
+
+/** Everything said so far, newest at the bottom. */
+function CaptionList({
+  turns,
+  callerName,
+  youLabel,
+  inPanel = false,
+}: {
+  turns: readonly CallTurn[];
+  callerName: string;
+  youLabel: string;
+  inPanel?: boolean;
+}) {
+  return (
+    <AnimatePresence initial={false}>
+      {turns
+        .filter((turn) => turn.text.trim() !== "")
+        .map((turn) => (
+          <CaptionCard
+            key={`${turn.who}-${turn.atMs}`}
+            who={turn.who}
+            text={turn.text.trim()}
+            sender={callerName}
+            youLabel={youLabel}
+            inPanel={inPanel}
+          />
+        ))}
+    </AnimatePresence>
+  );
+}
+
+/** Phones: the captions, scrolling inside the space between the caller and the buttons. */
 function LiveCaptions({
   show,
   turns,
@@ -410,52 +520,27 @@ function LiveCaptions({
   emptyLabel,
 }: {
   show: boolean;
-  turns: { who: "caller" | "player"; text: string; atMs: number }[];
+  turns: readonly CallTurn[];
   callerName: string;
   youLabel: string;
   emptyLabel: string;
 }) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const follow = useRef(true);
-  const visible = turns.filter((turn) => turn.text.trim() !== "");
-  const last = visible.at(-1);
-  useEffect(() => {
-    const box = boxRef.current;
-    if (box !== null && follow.current) box.scrollTop = box.scrollHeight;
-  }, [turns, show]);
-
+  const last = lastSpeaker(turns);
   if (!show) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center text-sky-300">
-        {last?.who === "caller" && <SpeakingBars className="h-8" />}
+        {last === "caller" && <SpeakingBars className="h-8" />}
       </div>
     );
   }
   return (
-    <div
-      ref={boxRef}
-      onScroll={(e) => {
-        const box = e.currentTarget;
-        follow.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-      }}
-      className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-color:rgb(255_255_255/0.35)_transparent] overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_24px)]"
-      aria-live="polite"
+    <FollowScroll
+      className="[scrollbar-color:rgb(255_255_255/0.35)_transparent] [mask-image:linear-gradient(to_bottom,transparent,black_24px)]"
+      contentClassName="gap-2.5 px-3 pt-6 pb-3"
     >
-      <div className="flex min-h-full flex-col justify-end gap-2.5 px-3 pt-6 pb-3">
-        {visible.length === 0 && <p className="text-center text-sm text-white/50">{emptyLabel}</p>}
-        <AnimatePresence initial={false}>
-          {visible.map((turn) => (
-            <CaptionCard
-              key={`${turn.who}-${turn.atMs}`}
-              who={turn.who}
-              text={turn.text.trim()}
-              sender={callerName}
-              youLabel={youLabel}
-            />
-          ))}
-        </AnimatePresence>
-      </div>
-    </div>
+      {last === undefined && <p className="text-center text-sm text-white/50">{emptyLabel}</p>}
+      <CaptionList turns={turns} callerName={callerName} youLabel={youLabel} />
+    </FollowScroll>
   );
 }
 
