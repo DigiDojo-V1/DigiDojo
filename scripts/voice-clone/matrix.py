@@ -138,7 +138,7 @@ def build_jobs(*, machine: str, platform: str, device: str, engines=None, refs=N
             skip(engine, "*", "*", "*", f"{ecfg['requires_env']} not set")
             continue
         for ref_name, ref in all_refs.items():
-            if refs and ref_name not in refs and (ref.get("parent") or ref_name) not in refs:
+            if refs and ref_name not in refs:  # exact names only: a filter never selects more than it names
                 continue
             targets = list(CONFIG["same_language_lines"][ref["lang"]])
             targets += [ln for r, ln in CONFIG["cross_language"] if r == ref_name]

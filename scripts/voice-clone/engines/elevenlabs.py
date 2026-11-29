@@ -5,7 +5,8 @@ unless run.py passes --allow-upload (VOICE_CLONE_ALLOW_UPLOAD=1), which needs th
 
 Per reference: POST /v1/voices/add (one clone, generic name, no labels), every line and model
 through POST /v1/text-to-speech/{voice_id}, then DELETE /v1/voices/{voice_id} straight away,
-before the next reference is uploaded. The deletion is checked (GET must fail afterwards) and
+before the next reference is uploaded. The deletion is checked (GET must return 404 afterwards;
+if the key can't read voices, it's logged as deleted-unverified) and
 every voice id created or deleted is logged to out/<machine>/elevenlabs/voices.jsonl, so a
 leftover clone is never silent. finish() deletes anything still alive, even after a crash.
 
@@ -32,7 +33,7 @@ OUTPUT_FORMAT = "mp3_44100_128"
 SAMPLE_RATE = 44100
 VOICE_SETTINGS = {"stability": 0.5, "similarity_boost": 0.75, "style": 0, "use_speaker_boost": True}
 TIMEOUT = 120
-_state = {"key": None, "models": set(), "voice": None, "voice_ref": None, "blocked": None,
+_state = {"key": None, "models": None, "voice": None, "voice_ref": None, "blocked": None,
           "ledger": None, "created": [], "deleted": []}
 
 
@@ -63,11 +64,13 @@ def load(device: str, jobs=(), **_) -> str:
     _state["ledger"] = VC / "out" / machine / "elevenlabs" / "voices.jsonl"
     _state["ledger"].parent.mkdir(parents=True, exist_ok=True)
     r = requests.get(f"{API}/models", headers=_headers(), timeout=TIMEOUT)
-    if r.status_code != 200:
-        _fail(r, "listing models")
-    _state["models"] = {m["model_id"] for m in r.json() if m.get("can_do_text_to_speech", True)}
-    for wanted in sorted({j["opts"]["model_id"] for j in jobs}):
-        log(f"[elevenlabs] model {wanted}: {'available' if wanted in _state['models'] else 'NOT available, its jobs will fail'}")
+    if r.status_code == 200:
+        _state["models"] = {m["model_id"] for m in r.json() if m.get("can_do_text_to_speech", True)}
+        for wanted in sorted({j["opts"]["model_id"] for j in jobs}):
+            log(f"[elevenlabs] model {wanted}: {'available' if wanted in _state['models'] else 'NOT available, its jobs will fail'}")
+    else:  # a scoped key may lack models_read: just try each model
+        _state["models"] = None
+        log(f"[elevenlabs] can't list models (HTTP {r.status_code}); trying each model directly")
     return "api"
 
 
@@ -80,13 +83,19 @@ def _upload_file(job: dict) -> Path:
 
 def _delete(voice_id: str) -> None:
     r = requests.delete(f"{API}/voices/{voice_id}", headers=_headers(), timeout=TIMEOUT)
-    gone = requests.get(f"{API}/voices/{voice_id}", headers=_headers(), timeout=TIMEOUT).status_code != 200
-    _ledger("deleted" if gone else "DELETE_FAILED", voice_id, http=r.status_code)
-    if gone:
-        _state["deleted"].append(voice_id)
-        log(f"[elevenlabs] deleted clone {voice_id}")
+    check = requests.get(f"{API}/voices/{voice_id}", headers=_headers(), timeout=TIMEOUT).status_code
+    if check in (400, 404):
+        status = "deleted"  # verified: the voice is gone
+    elif check in (401, 403) and r.status_code == 200:
+        status = "deleted-unverified"  # DELETE said ok; the key can't read voices to confirm
     else:
-        log(f"[elevenlabs] WARNING: clone {voice_id} still exists (DELETE HTTP {r.status_code}); delete it by hand")
+        status = "DELETE_FAILED"
+    _ledger(status, voice_id, http_delete=r.status_code, http_check=check)
+    if status != "DELETE_FAILED":
+        _state["deleted"].append(voice_id)
+        log(f"[elevenlabs] {status} clone {voice_id} (DELETE {r.status_code}, check {check})")
+    else:
+        log(f"[elevenlabs] WARNING: clone {voice_id} may still exist (DELETE {r.status_code}, check {check}); delete it by hand")
 
 
 def _clone_for(job: dict) -> str:
@@ -138,7 +147,7 @@ def clone(ref_wav, ref_text, text, lang, **opts):
     """ElevenLabs takes no transcript and no language tag for multilingual_v2."""
     job = opts.pop("job")
     model_id = opts["model_id"]
-    if model_id not in _state["models"]:
+    if _state["models"] is not None and model_id not in _state["models"]:
         raise RuntimeError(f"model {model_id} is not available to this account")
     voice_id = _clone_for(job)
     body = {"text": text, "model_id": model_id, "voice_settings": VOICE_SETTINGS}
