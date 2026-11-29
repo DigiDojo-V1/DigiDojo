@@ -44,6 +44,8 @@ export interface ShellProps {
   toolbar?: ReactNode;
   /** Rendered under the messages: the player's reply choices. */
   footer?: ReactNode;
+  /** Calls only: what the phone's End button does, once the player can choose to hang up. */
+  onHangUp?: () => void;
   /** Tapping the contact in the header, e.g. to open their profile. */
   onContactClick?: () => void;
   /** A second pane next to the messages, behind a switch (the split layout). */

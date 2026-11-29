@@ -20,6 +20,7 @@ export const hardDates = defineScenario({
     en: "A professional recruiter, a polished profile and no fee at all. Investigate.",
     hinglish: "Ek professional recruiter, chamakti profile aur koi fee bhi nahi. Jaanch karo.",
   },
+  image: "/dojos/dream-job/hard-dates.jpg",
   legit: false,
   primer: {
     title: { en: "Investigate before you trust", hinglish: "Bharosa karne se pehle jaanch karo" },

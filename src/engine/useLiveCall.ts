@@ -89,6 +89,7 @@ export function useLiveCall({
   const [flags, setFlags] = useState<LiveFlag[]>([]);
   const [signals, setSignals] = useState<string[]>([]);
   const [muted, setMutedState] = useState(false);
+  const [speaker, setSpeakerState] = useState(true);
   const [endedBy, setEndedBy] = useState<CallEnding | null>(null);
   const [step, setStep] = useState<ConnectStep>("mic");
   const [reported, setReported] = useState(false);
@@ -406,6 +407,11 @@ export function useLiveCall({
     setMutedState(next);
   }, []);
 
+  const setSpeaker = useCallback((next: boolean) => {
+    player.current?.setSpeaker(next);
+    setSpeakerState(next);
+  }, []);
+
   const respondPayment = useCallback(
     (paid: boolean) => {
       if (payment === null || payment.state !== "open") return;
@@ -455,6 +461,8 @@ export function useLiveCall({
     addSignal,
     muted,
     setMuted,
+    speaker,
+    setSpeaker,
     endedBy,
     durationMs,
     step,

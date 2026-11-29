@@ -160,7 +160,17 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
   // Remount for every visit so each screen starts fresh (messages reveal again, instantly if seen).
   const visitKey = `${trail.length}-${rewinds}`;
   return (
-    <PlayerFrame title={text(scenario.title)} backHref={backHref}>
+    <PlayerFrame
+      title={text(scenario.title)}
+      backHref={backHref}
+      call={
+        node.kind === "live-call"
+          ? "live"
+          : node.kind === "thread" && node.app === "call"
+            ? "scripted"
+            : undefined
+      }
+    >
       <Flagging scenario={scenario} graded={notesGraded}>
         {node.kind === "thread" && (
           <ThreadView key={visitKey} scenario={scenario} node={node} backHref={backHref} />
@@ -206,6 +216,7 @@ function ThreadView({
   const trail = useRunStore((s) => s.trail);
   const { itemIds: flagged } = useFlagActions();
   const reveal = useRunStore((s) => s.reveal);
+  const choose = useRunStore((s) => s.choose);
   const t = useT();
   const text = useText();
   const locale = useLocale();
@@ -252,6 +263,7 @@ function ThreadView({
 
   const evidence = useEvidence(scenario);
   const network = node.app === "linkedin";
+  const hangUp = done ? node.choices.find((c) => c.hangUp === true) : undefined;
   const footer = done ? (
     <ChoiceFooter
       choices={node.choices}
@@ -286,6 +298,7 @@ function ThreadView({
       />
     ),
     footer,
+    onHangUp: hangUp === undefined ? undefined : () => choose(hangUp),
     onContactClick: profileId === undefined ? undefined : () => evidence.open(profileId),
     aside:
       split && node.evidence !== undefined

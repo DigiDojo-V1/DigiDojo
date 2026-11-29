@@ -20,6 +20,7 @@ export const cardAlert = defineScenario({
     hinglish:
       "Tumhara bank ek aisi payment ke baare mein call karta hai jo tumne ki hi nahi. Asli alert hai ya ek aur trick?",
   },
+  image: "/dojos/authority/card-alert.jpg",
   legit: true,
   primer: {
     title: { en: "Not every bank call is a scam", hinglish: "Bank ka har call scam nahi hota" },

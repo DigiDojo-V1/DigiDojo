@@ -26,6 +26,7 @@ export const muleRecruitment = defineScenario({
     hinglish:
       "Ek Instagram “payments gig” paise receive karke aage bhejne ke paise deta hai. Aasaan kamai ya jaal?",
   },
+  image: "/dojos/easy-money/mule-recruitment.jpg",
   legit: false,
   primer: {
     title: { en: "Rent your account", hinglish: "Apna account kiraye pe do" },

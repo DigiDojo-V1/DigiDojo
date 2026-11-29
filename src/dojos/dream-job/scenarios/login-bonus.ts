@@ -16,6 +16,7 @@ export const loginBonus = defineScenario({
     en: "Bonus: your candidate account is ready. Just sign in.",
     hinglish: "Bonus: tumhara candidate account ready hai. Bas sign in karo.",
   },
+  image: "/dojos/dream-job/login-bonus.jpg",
   legit: false,
   primer: {
     title: { en: "No money, just your login", hinglish: "Paisa nahi, bas tumhara login" },

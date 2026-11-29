@@ -24,6 +24,7 @@ export const kycCall = defineScenario({
     hinglish:
       "Ek “bank officer” ka call: abhi verify nahi kiya toh aaj hi tumhara account freeze ho jaayega.",
   },
+  image: "/dojos/authority/kyc-call.jpg",
   legit: false,
   primer: {
     title: { en: "The two-hour deadline", hinglish: "Do ghante ki deadline" },

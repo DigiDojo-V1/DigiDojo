@@ -79,6 +79,7 @@ import type { FlagProps, MailView } from "./types";
 export function MailShell({
   title,
   backHref,
+  onBack,
   hint,
   toolbar,
   footer,
@@ -90,6 +91,8 @@ export function MailShell({
   /** Header text, e.g. "Inbox". */
   title: string;
   backHref: string;
+  /** Set when this email was opened from an inbox: the back arrow returns there, not to `backHref`. */
+  onBack?: () => void;
   hint?: string;
   toolbar?: ReactNode;
   footer?: ReactNode;
@@ -112,6 +115,7 @@ export function MailShell({
           <DesktopMail
             title={title}
             backHref={backHref}
+            onBack={onBack}
             hint={hint}
             toolbar={toolbar}
             footer={footer}
@@ -156,13 +160,13 @@ export function MailShell({
               </header>
             ) : (
               <header className="flex h-14 items-center gap-1 px-1 text-[#444746]">
-                <Link
-                  href={backHref}
-                  aria-label={t("nav.back")}
+                <BackControl
+                  backHref={backHref}
+                  onBack={onBack}
                   className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5"
                 >
                   <ArrowLeft className="size-6" />
-                </Link>
+                </BackControl>
                 <span
                   className={cn(
                     "min-w-0 flex-1 truncate",
@@ -205,6 +209,38 @@ export function MailShell({
         </div>
       </LinkStatusContext.Provider>
     </MotionConfig>
+  );
+}
+
+/** An open email's back arrow: returns to the inbox list with `onBack`, else leaves to `backHref`. */
+function BackControl({
+  backHref,
+  onBack,
+  className,
+  children,
+}: {
+  backHref: string;
+  onBack?: () => void;
+  className: string;
+  children: ReactNode;
+}) {
+  const t = useT();
+  if (onBack !== undefined) {
+    return (
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label={t("triage.backToInbox")}
+        className={className}
+      >
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link href={backHref} aria-label={t("nav.back")} className={className}>
+      {children}
+    </Link>
   );
 }
 
@@ -273,6 +309,7 @@ function IconRow({ icons }: { icons: (LucideIcon | "|")[] }) {
 function DesktopMail({
   title,
   backHref,
+  onBack,
   hint,
   toolbar,
   footer,
@@ -284,6 +321,7 @@ function DesktopMail({
 }: {
   title: string;
   backHref: string;
+  onBack?: () => void;
   hint?: string;
   toolbar?: ReactNode;
   footer?: ReactNode;
@@ -382,13 +420,13 @@ function DesktopMail({
               </span>
             ) : (
               <>
-                <Link
-                  href={backHref}
-                  aria-label={t("nav.back")}
+                <BackControl
+                  backHref={backHref}
+                  onBack={onBack}
                   className={cn(ICON_BUTTON, "hover:bg-black/5")}
                 >
                   <ArrowLeft className="size-5" />
-                </Link>
+                </BackControl>
                 <span className="w-2" />
                 <IconRow
                   icons={[

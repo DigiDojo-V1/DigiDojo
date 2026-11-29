@@ -27,12 +27,13 @@ export function CallFrame({
    */
   fit?: boolean;
 }) {
-  // Calls are phone-only: on desktop they sit in the phone mockup next to the Dojo panel.
+  // Calls are phone-only: on desktop they sit in the phone mockup next to the Dojo panel, edge
+  // to edge, with room on top for the status bar and Dynamic Island.
   return (
-    <PhoneFrame>
+    <PhoneFrame immersive>
       <div
         className={cn(
-          "relative flex flex-col bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 text-white",
+          "relative flex flex-col bg-[radial-gradient(130%_75%_at_50%_0%,#4a5c7c_0%,#263149_48%,#0c111d_100%)] text-white lg:pt-[54px]",
           fit ? "h-dvh overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1" : "min-h-dvh lg:min-h-full",
           className,
         )}
@@ -80,7 +81,7 @@ export function CallerAvatar({
 }: {
   name: string;
   level?: () => number;
-  size?: "lg" | "sm";
+  size?: "xl" | "lg" | "sm";
 }) {
   const ring = useRef<HTMLSpanElement>(null);
   useAnimationLevel(level, (v) => {
@@ -92,7 +93,7 @@ export function CallerAvatar({
     <span
       className={cn(
         "relative flex shrink-0 items-center justify-center rounded-full",
-        size === "lg" ? "size-24" : "size-12",
+        size === "xl" ? "size-36" : size === "lg" ? "size-24" : "size-12",
       )}
     >
       <span
@@ -104,7 +105,7 @@ export function CallerAvatar({
         aria-hidden
         className={cn(
           "relative flex size-full items-center justify-center rounded-full bg-gradient-to-br from-slate-500 to-slate-700 font-semibold ring-1 ring-white/20",
-          size === "lg" ? "text-4xl" : "text-lg",
+          size === "xl" ? "text-6xl" : size === "lg" ? "text-4xl" : "text-lg",
         )}
       >
         {name.trim().charAt(0).toUpperCase()}
@@ -181,6 +182,7 @@ export function CaptionCard({
   targetId,
   youLabel,
   sender,
+  inPanel = false,
 }: {
   who: "caller" | "player" | "system";
   text: string;
@@ -188,13 +190,18 @@ export function CaptionCard({
   targetId?: string;
   youLabel: string;
   sender?: string;
+  /** Drawn in the Dojo panel's transcript: smaller, on a light background. */
+  inPanel?: boolean;
 }) {
   if (who === "system") {
     return (
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="mx-auto max-w-[90%] rounded-full bg-white/10 px-3 py-1 text-center text-xs text-white/75"
+        className={cn(
+          "mx-auto max-w-[90%] rounded-full px-3 py-1 text-center text-xs",
+          inPanel ? "bg-black/5 text-neutral-600" : "bg-white/10 text-white/75",
+        )}
       >
         {text}
       </motion.p>
@@ -209,15 +216,23 @@ export function CaptionCard({
       transition={{ duration: 0.18 }}
       className={cn("flex flex-col", caller ? "items-start" : "items-end")}
     >
-      <span className="mb-0.5 px-1 text-[11px] font-medium text-white/50">
+      <span
+        className={cn(
+          "mb-0.5 px-1 text-[11px] font-medium",
+          inPanel ? "text-neutral-500" : "text-white/50",
+        )}
+      >
         {caller ? sender : youLabel}
       </span>
       <div
         className={cn(
-          "max-w-[88%] rounded-2xl px-3.5 py-2 text-[15px] leading-snug shadow-sm",
+          "max-w-[88%] rounded-2xl leading-snug shadow-sm",
+          inPanel ? "px-3 py-1.5 text-sm" : "px-3.5 py-2 text-[15px]",
           caller
             ? "rounded-tl-sm bg-white text-slate-900"
-            : "rounded-tr-sm bg-emerald-600/90 text-white",
+            : inPanel
+              ? "rounded-tr-sm bg-emerald-700 text-white"
+              : "rounded-tr-sm bg-emerald-600/90 text-white",
         )}
       >
         {targetId !== undefined ? (

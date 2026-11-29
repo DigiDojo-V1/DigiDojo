@@ -15,6 +15,7 @@ export const legitOffer = defineScenario({
     en: "After two interviews, an offer arrives. Accept it or walk away?",
     hinglish: "Do interviews ke baad ek offer aata hai. Accept karoge ya chhod doge?",
   },
+  image: "/dojos/dream-job/legit-offer.jpg",
   legit: true,
   primer: {
     title: { en: "The written offer", hinglish: "Likha hua offer" },

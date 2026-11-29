@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { DOJOS } from "@/dojos/registry";
@@ -33,6 +34,13 @@ describe.each(DOJOS.map((d) => [d.id, d] as const))("dojo %s", (_id, dojo) => {
     const result = ScenarioSchema.safeParse(s);
     expect(result.success ? "" : z.prettifyError(result.error)).toBe("");
   });
+
+  it.each(dojo.scenarios.map((s) => [s.id, s.image] as const))(
+    "scenario %s: its card image, if set, exists in public",
+    (_sid, image) => {
+      if (image !== undefined) expect(existsSync(`public${image}`), image).toBe(true);
+    },
+  );
 
   it.each(dojo.scenarios.map((s) => [s.id, s] as const))(
     "scenario %s: every red-flag phrase can be caught by flagging one sentence",

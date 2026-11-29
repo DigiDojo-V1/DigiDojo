@@ -22,6 +22,7 @@ export const inboxTriage = defineScenario({
     en: "Five job emails. Label each one Legit, Scam or Needs checking.",
     hinglish: "Paanch job emails. Har ek ko Legit, Scam ya Check karna padega label do.",
   },
+  image: "/dojos/dream-job/inbox-triage.jpg",
   legit: false,
   primer: {
     title: { en: "Sort the inbox", hinglish: "Inbox sort karo" },
