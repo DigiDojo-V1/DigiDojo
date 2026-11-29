@@ -183,6 +183,35 @@ Whisper. `score.py` merges every `out/<machine>/` folder it finds.
 The numbers are a guide. The listening page decides: `python3 run.py report` →
 `out/report.html` (Blind mode, two 1–5 ratings per clip, Export ratings, Reveal).
 
+## Findings so far
+
+**Round 1 (Mac, 2026-11-30, 77 clips, all rated blind by ear, 1–5).** Average "sounds like
+him" / "sounds natural":
+
+| Engine / mode                    | Like him | Natural  | Clips |
+| -------------------------------- | -------- | -------- | ----- |
+| VoxCPM2 hifi (with transcript)   | **3.91** | **3.55** | 11    |
+| VoxCPM2 ref-only (no transcript) | 2.90     | 2.76     | 21    |
+| IndicF5                          | 2.00     | 2.33     | 3     |
+| ElevenLabs multilingual v2       | 1.33     | 1.38     | 21    |
+| ElevenLabs v4                    | 1.29     | 1.43     | 21    |
+
+- **VoxCPM2 hifi wins**, in Hindi as well as English; every one of the 16 best-rated clips is
+  VoxCPM2. hifi from a ~10 s take (3.8) is nearly as good as from the ~25 s take (4.0), so a
+  ~10 s recording in the app is enough. ref-only falls off below 10 s (5 s: 3.0, 3 s: 2.6).
+- **Hindi is fine**: no need for the English fallback. Devanagari lines rate a little more
+  natural than romanised ones (hifi: 3.7 vs 3.0), so write voice-note lines in Devanagari.
+- **ElevenLabs and IndicF5 are out**. IndicF5 also can't read romanised Hindi or English.
+- **Metrics vs ears**: ECAPA similarity ranks clips roughly like the ears (Spearman 0.63) but
+  overrated ElevenLabs v4 and IndicF5; WER/CER says nothing about naturalness (−0.06). Treat
+  the numbers as a filter, and decide by listening.
+
+**Round 2 (pending ratings)**: VoxCPM2 hifi on the Hindi scam line, 3 takes each, from the
+~10 s take with `cfg_value` 1.5 / 2.0 / 2.5 and 25 diffusion steps, and from the ~25 s take with
+the _script_ as transcript (`hifi-script`; the app only knows the script, and the speaker
+slipped). These modes are opt-in (`--modes hifi-cfg1.5,…`); a default run doesn't include
+them. Early sign: `hifi-script` runs ~60% slower (bad-case retries).
+
 ## Where the real APIs differ from the research notes
 
 Checked against the installed packages on 2026-11-30:
