@@ -192,9 +192,9 @@ export function ChoiceFooter({
 }
 
 /**
- * A `record` choice: the glowing mic. A tap records 10 seconds and moves on; the next voice
- * note plays its recorded file. Ctrl+Shift+Enter also records 10 seconds, but sends them to the
- * voice server first, so a `live` voice note plays the script in the speaker's own voice.
+ * A `record` choice: the glowing mic. A tap records 10 seconds and sends them to the voice
+ * server, so a `live` voice note plays the script in the speaker's own voice; without a server,
+ * it plays its recorded file. Ctrl+Shift+Enter records 10 seconds, keeps nothing, and moves on.
  */
 function RecordChoice({ choice }: { choice: Choice }) {
   const choose = useRunStore((s) => s.choose);
