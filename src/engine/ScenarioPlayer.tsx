@@ -132,6 +132,11 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
           run={{ seen, flags, visited, classifications, liveCalls }}
           backHref={backHref}
           onReplay={() => start(key, scenario)}
+          onRewind={
+            node?.kind === "outcome" && node.rewindToNodeId !== undefined
+              ? () => rewind(node.rewindToNodeId!)
+              : undefined
+          }
         />
       </HomeShell>
     );
