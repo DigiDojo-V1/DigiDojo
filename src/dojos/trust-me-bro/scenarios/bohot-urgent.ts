@@ -109,13 +109,17 @@ export const bohotUrgent = defineScenario({
           from: "them",
           voiceNote: { durationSec: 8, voice: "male", mood: "urgent", live: true },
           segments: [
-            { text: "Bhai, it's Kabir. I lost my phone, this is my roommate's number. " },
+            {
+              text: "Bhai, main Kabir bol raha hoon. Mera phone kho gaya, ye roommate ka number hai. ",
+            },
             {
               id: "cv-fee",
-              text: "My hostel fee is due today, send five thousand right now.",
+              text: "Hostel ki fees aaj bharni hai, abhi paanch hazaar bhej de.",
               redFlagId: "urgent-money",
             },
-            { text: " I'll return it tomorrow, promise." },
+            {
+              text: " Kal lauta dunga, pakka. (Bro, it's Kabir. Lost my phone, this is my roommate's number. Hostel fees are due today, send ₹5,000 now. I'll return it tomorrow, promise.)",
+            },
           ],
           delayMs: 1800,
         },
