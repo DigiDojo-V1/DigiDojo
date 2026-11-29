@@ -22,7 +22,8 @@
 2. **WhatsApp, next day.** A new number: "Bhai Kabir here, lost my phone." A voice note in Kabir's voice (the AI clone) asks for ₹5,000 for a hostel fee, to a roommate's UPI.
 3. **Choices.** Pay, ask for a call (he can't talk, "you heard my voice na"), or call Kabir's saved number.
 4. **Reveal.** The real Kabir's phone is fine. He replays his reel: that's the only real recording, and the scammer made it say a whole new sentence.
-5. **Paying** leads to a second ask of ₹3,000.
+5. **Try it yourself.** A "Voice clone demo" chat with a glowing mic. The player says anything for 10 seconds, then gets a WhatsApp voice note saying the scam line ("Bhai, main Kabir bol raha hoon…"). A plain mic click plays the prebaked Kabir conversion; Ctrl+Shift+Enter clones the player's own voice live through the voice server (`voice-server/README.md`). Skip goes straight to the outcome.
+6. **Paying** leads to a second ask of ₹3,000.
 
 ## Red flags
 

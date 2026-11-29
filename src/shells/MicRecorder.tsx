@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 import { useT } from "@/i18n/hooks";
-import { MicError, startMic, type Mic as MicHandle } from "@/lib/voice/audio";
 import { cn } from "@/lib/utils";
 
 /** Which voice the recording is meant to copy. */
@@ -12,6 +11,65 @@ export type RecordMode = "known" | "any";
 const TICK_MS = 100;
 const RING_RADIUS = 30;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+interface Recording {
+  /** Loudness right now, 0 to about 1. */
+  level(): number;
+  /** Stops the mic. With `keep`, resolves to the audio; otherwise to null. */
+  stop(keep: boolean): Promise<Blob | null>;
+}
+
+/** Opens the mic. Audio is only kept in memory, and only when the caller asks for it. */
+async function record(): Promise<Recording> {
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    });
+  } catch (error) {
+    const denied = error instanceof DOMException && error.name === "NotAllowedError";
+    throw new Error(denied ? "denied" : "unavailable");
+  }
+  const ctx = new AudioContext();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 512;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  const chunks: Blob[] = [];
+  const recorder = typeof MediaRecorder === "undefined" ? null : new MediaRecorder(stream);
+  if (recorder !== null) {
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+    recorder.start();
+  }
+  return {
+    level() {
+      analyser.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (const v of samples) sum += v * v;
+      return Math.sqrt(sum / samples.length);
+    },
+    stop(keep) {
+      const release = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        void ctx.close();
+      };
+      if (recorder === null || recorder.state === "inactive") {
+        release();
+        return Promise.resolve(null);
+      }
+      return new Promise((resolve) => {
+        recorder.onstop = () => {
+          release();
+          resolve(keep && chunks.length > 0 ? new Blob(chunks, { type: recorder.mimeType }) : null);
+          chunks.length = 0;
+        };
+        recorder.stop();
+      });
+    },
+  };
+}
 
 /** "0:07" for the time left. */
 function formatLeft(ms: number): string {
@@ -22,8 +80,8 @@ function formatLeft(ms: number): string {
 /**
  * A round mic button that records for exactly `seconds` seconds. While it records, a ring
  * around the button glows with the voice's loudness and fills up as time runs out. A click
- * records in "known" mode; Ctrl+Shift+Enter records in "any" mode. The audio is never kept:
- * the mic only drives the glow, and nothing is stored or sent anywhere.
+ * records in "known" mode, where the audio is thrown away. Ctrl+Shift+Enter records in "any"
+ * mode and hands the audio to `onDone`, in memory only, for a live voice clone.
  */
 export function MicRecorder({
   seconds = 10,
@@ -31,8 +89,8 @@ export function MicRecorder({
   disabled = false,
 }: {
   seconds?: number;
-  /** Called once the recording ends, with the mode it was started in. */
-  onDone: (mode: RecordMode) => void;
+  /** Called once the recording ends: the mode, and the audio in "any" mode. */
+  onDone: (mode: RecordMode, audio: Blob | null) => void;
   disabled?: boolean;
 }) {
   const t = useT();
@@ -40,7 +98,7 @@ export function MicRecorder({
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(0);
   const [error, setError] = useState<"denied" | "unavailable" | null>(null);
-  const mic = useRef<MicHandle | null>(null);
+  const mic = useRef<Recording | null>(null);
   const totalMs = seconds * 1000;
 
   const start = useCallback(
@@ -50,10 +108,9 @@ export function MicRecorder({
       setElapsed(0);
       setMode(next);
       try {
-        // The chunks are dropped on purpose: no recording is kept.
-        mic.current = await startMic(() => {});
+        mic.current = await record();
       } catch (e) {
-        setError(e instanceof MicError ? e.reason : "unavailable");
+        setError(e instanceof Error && e.message === "denied" ? "denied" : "unavailable");
         setMode(null);
       }
     },
@@ -81,18 +138,20 @@ export function MicRecorder({
       setLevel(mic.current?.level() ?? 0);
       if (ms >= totalMs) {
         clearInterval(timer);
-        mic.current?.stop();
+        const current = mic.current;
         mic.current = null;
         setMode(null);
         setLevel(0);
-        onDone(mode);
+        void (current?.stop(mode === "any") ?? Promise.resolve(null)).then((audio) =>
+          onDone(mode, audio),
+        );
       }
     }, TICK_MS);
     return () => clearInterval(timer);
   }, [mode, totalMs, onDone]);
 
   // Let go of the mic if the screen closes mid-recording.
-  useEffect(() => () => mic.current?.stop(), []);
+  useEffect(() => () => void mic.current?.stop(false), []);
 
   const recording = mode !== null;
   const progress = Math.min(1, elapsed / totalMs);

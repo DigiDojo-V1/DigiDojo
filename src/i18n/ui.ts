@@ -336,6 +336,8 @@ const en = {
   "mic.timeLeft": (left: string) => `Recording… ${left} left`,
   "mic.denied": "Microphone blocked. Allow it in your browser to record.",
   "mic.unavailable": "No microphone found.",
+  "mic.consent": "Your voice is only used for this demo and deleted right after.",
+  "mic.cloning": "Copying the voice… this takes up to a minute",
   "composer.suggested": "Suggested replies",
   "composer.placeholder": "Write a message…",
   "split.messages": "Messages",

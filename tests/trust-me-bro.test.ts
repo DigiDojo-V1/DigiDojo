@@ -168,3 +168,31 @@ describe("Bhai, bohot urgent", () => {
     expect(readFileSync(`${dir}/rk-reel.mp3`)).toEqual(readFileSync(`${dir}/reel-audio.mp3`));
   });
 });
+
+describe("Try it yourself", () => {
+  it("ends the safe path with a 10-second mic and a live voice note", () => {
+    const s = scenario("bohot-urgent");
+    const tryIt = s.nodes["try-it"];
+    const yours = s.nodes["your-clone"];
+    if (tryIt?.kind !== "thread" || yours?.kind !== "thread") throw new Error("wrong node kinds");
+    expect(tryIt.choices.filter((c) => c.record === true)).toHaveLength(1);
+    expect(yours.messages.find((m) => m.id === "you-clone")?.voiceNote?.live).toBe(true);
+  });
+
+  it("rejects two mic choices on one screen", () => {
+    const input = structuredClone(validScenarioInput()) as unknown as {
+      nodes: Record<
+        string,
+        { kind: string; choices?: { label: string; nextNodeId: string; record?: boolean }[] }
+      >;
+    };
+    const thread = Object.values(input.nodes).find((n) => n.kind === "thread" && n.choices);
+    if (thread?.choices === undefined) throw new Error("fixture has no thread");
+    const next = thread.choices[0]!.nextNodeId;
+    thread.choices = [
+      { label: "a", nextNodeId: next, record: true },
+      { label: "b", nextNodeId: next, record: true },
+    ];
+    expect(ScenarioSchema.safeParse(input).success).toBe(false);
+  });
+});

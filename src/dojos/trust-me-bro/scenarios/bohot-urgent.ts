@@ -12,6 +12,13 @@ const KABIR_INSTA = { name: "kabir.on.loop", subtitle: "Active 2h ago" };
 const SCAMMER = { name: "+91 81204 66379", subtitle: "online" };
 const KABIR = { name: "Kabir", subtitle: "last seen today at 11:40" };
 
+/** The "try it yourself" chat. */
+const DEMO = { name: "Voice clone demo", subtitle: "Simulation" };
+
+/** The scam line, in the player's voice when the live demo runs. */
+const SCRIPT_TRANSCRIPT =
+  "Bhai, main Kabir bol raha hoon. Mera phone kho gaya, ye roommate ka number hai. Hostel ki fees aaj bharni hai, abhi paanch hazaar bhej de. Kal lauta dunga, pakka. (Bro, it's Kabir. Lost my phone, this is my roommate's number. Hostel fees are due today, send ₹5,000 now. I'll return it tomorrow, promise.)";
+
 /** The words in Kabir's reel, exactly as he says them. */
 const REEL_TRANSCRIPT =
   "Bhai bhai, bohot urgent hai, ₹5,000 bhej de! (Bro, it's really urgent, send ₹5,000!)";
@@ -177,7 +184,53 @@ export const bohotUrgent = defineScenario({
           delayMs: 1200,
         },
       ],
-      choices: [{ label: "Block and report the number", nextNodeId: "safe" }],
+      choices: [{ label: "Block and report the number", nextNodeId: "try-it" }],
+    },
+
+    "try-it": {
+      kind: "thread",
+      app: "whatsapp",
+      contact: DEMO,
+      messages: [
+        {
+          id: "ti-intro",
+          from: "system",
+          text: "Your turn. Say anything at all for 10 seconds: your day, a song, your name.",
+          delayMs: 600,
+        },
+        {
+          id: "ti-how",
+          from: "system",
+          text: "Then see the voice note a scammer could send to your friends.",
+          delayMs: 900,
+        },
+      ],
+      choices: [
+        { label: "Record 10 seconds", nextNodeId: "your-clone", record: true },
+        { label: "Skip", nextNodeId: "safe" },
+      ],
+    },
+
+    "your-clone": {
+      kind: "thread",
+      app: "whatsapp",
+      contact: DEMO,
+      messages: [
+        {
+          id: "you-clone",
+          from: "me",
+          voiceNote: { durationSec: 8, voice: "male", mood: "urgent", live: true },
+          text: SCRIPT_TRANSCRIPT,
+          delayMs: 800,
+        },
+        {
+          id: "yc-note",
+          from: "system",
+          text: "AI-made voice note. You never said these words: a few seconds of a voice is enough to copy it.",
+          delayMs: 1200,
+        },
+      ],
+      choices: [{ label: "Finish", nextNodeId: "safe" }],
     },
 
     paid: {

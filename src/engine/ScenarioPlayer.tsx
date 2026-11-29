@@ -37,6 +37,7 @@ import { scenarioKey } from "./keys";
 import { ScenarioIntro } from "./ScenarioIntro";
 import { currentNodeId, useProgressStore, useRunStore } from "./store";
 import { channelTransition, priorTranscript, toBubble } from "./transcript";
+import { useLiveVoice } from "./live-voice";
 import { voiceNoteSrc } from "./voice";
 
 const DEFAULT_DELAY_MS = 800;
@@ -75,7 +76,10 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
   // Runs on the client only, after the saved progress has loaded.
   useEffect(() => {
     start(key, scenario, { tutorial: !useProgressStore.getState().tutorialSeen });
-    return () => reset();
+    return () => {
+      reset();
+      useLiveVoice.getState().clear();
+    };
   }, [key, scenario, start, reset]);
 
   if (activeKey !== key) return null;
@@ -208,6 +212,7 @@ function ThreadView({
     return () => clearTimeout(timer);
   }, [next, seenBefore, reveal]);
 
+  const liveUrl = useLiveVoice((s) => s.url);
   // Text is resolved on every render, so switching language mid-run just re-renders this screen.
   const prior = useMemo(() => priorTranscript(scenario, trail, locale), [scenario, trail, locale]);
   const messages = useMemo(
@@ -219,11 +224,11 @@ function ThreadView({
               ...b,
               voiceNote: {
                 ...b.voiceNote,
-                src: voiceSrcFor(scenario, b.id, locale),
+                src: voiceSrcFor(scenario, b.id, locale, liveUrl),
               },
             },
       ),
-    [prior, node.messages, revealed, locale, scenario],
+    [prior, node.messages, revealed, locale, scenario, liveUrl],
   );
 
   const typing = next !== undefined && next.from === "them" && !seenBefore.has(next.id);
@@ -305,12 +310,22 @@ function Shell({ app, ...props }: ShellProps & { app: ThreadApp }) {
   }
 }
 
-/** The recording for a voice note bubble, found by its message id. */
-function voiceSrcFor(scenario: Scenario, messageId: string, locale: Locale): string | undefined {
+/**
+ * The recording for a voice note bubble, found by its message id. A `live` voice note plays the
+ * player's live clone instead, when one was made.
+ */
+function voiceSrcFor(
+  scenario: Scenario,
+  messageId: string,
+  locale: Locale,
+  liveUrl: string | null,
+): string | undefined {
   for (const node of Object.values(scenario.nodes)) {
     if (node.kind !== "thread") continue;
     const message = node.messages.find((m) => m.id === messageId);
-    if (message !== undefined) return voiceNoteSrc(scenario.dojoId, scenario.id, message, locale);
+    if (message === undefined) continue;
+    if (message.voiceNote?.live === true && liveUrl !== null) return liveUrl;
+    return voiceNoteSrc(scenario.dojoId, scenario.id, message, locale);
   }
   return undefined;
 }
