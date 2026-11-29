@@ -166,7 +166,7 @@ export function MoneyDrain({ outcome, onDone }: { outcome: OutcomeNode; onDone: 
           <p
             className={cn(
               NUMERALS,
-              "mt-2 rounded-2xl bg-paper px-4 text-[clamp(56px,18vw,132px)] leading-none font-medium tracking-tight text-loss tabular-nums",
+              "mt-2 rounded-[22px] bg-paper-card px-5 pt-1 text-[clamp(56px,18vw,112px)] leading-none font-medium tracking-tight text-loss tabular-nums shadow-sm ring-1 ring-ink/10",
             )}
           >
             {formatRupees(-lost, { signed: true })}
@@ -175,7 +175,7 @@ export function MoneyDrain({ outcome, onDone }: { outcome: OutcomeNode; onDone: 
           <p
             className={cn(
               DISPLAY,
-              "mt-2 rounded-2xl bg-paper px-4 text-[clamp(48px,14vw,104px)] leading-none",
+              "mt-2 rounded-[22px] bg-paper-card px-5 pt-2 text-[clamp(48px,14vw,96px)] leading-none shadow-sm ring-1 ring-ink/10",
             )}
           >
             {t("outcome.compromised")}
@@ -186,7 +186,7 @@ export function MoneyDrain({ outcome, onDone }: { outcome: OutcomeNode; onDone: 
       <p
         className={cn(
           MONO,
-          "pointer-events-none absolute inset-x-0 bottom-4 text-center text-ink/50",
+          "pointer-events-none absolute inset-x-0 bottom-3 z-10 text-center text-ink/50",
           "pb-[env(safe-area-inset-bottom)]",
         )}
       >
@@ -250,7 +250,12 @@ function PhoneScreen({
       </div>
 
       {/* Centre: a payment tick and the rolling number, or a lock-screen clock. */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pb-16 text-center text-slate-900">
+      <div
+        className={cn(
+          "flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center text-slate-900",
+          framed ? "py-4" : "pb-16",
+        )}
+      >
         {money ? (
           <>
             <motion.span
@@ -263,7 +268,7 @@ function PhoneScreen({
             </motion.span>
             <p className="text-lg font-semibold">{t("drain.paymentSuccessful")}</p>
             <p className="text-sm text-slate-500">{tickAmount}</p>
-            <div className="mt-4 w-full max-w-[280px] rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-black/5">
+            <div className="mt-2 w-full max-w-[280px] rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-black/5">
               <p className="text-xs text-slate-500">{rollLabel}</p>
               <motion.p className="mt-0.5 text-3xl font-semibold tabular-nums">{rupees}</motion.p>
             </div>
