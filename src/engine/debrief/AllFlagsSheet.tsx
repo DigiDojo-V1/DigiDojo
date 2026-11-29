@@ -64,8 +64,10 @@ export function AllFlagsSheet({
         className="gap-0 overflow-y-auto bg-paper-card p-0 text-ink data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
       >
         <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-ink/10 bg-paper-card px-5 py-4">
-          <SheetTitle className={cn(DISPLAY, "flex-1 text-[28px] leading-none text-ink")}>
-            {t("debrief.allTitle")}
+          <SheetTitle className="flex-1 text-ink">
+            <span className={cn(DISPLAY, "block text-[28px] leading-none")}>
+              {t("debrief.allTitle")}
+            </span>
           </SheetTitle>
           <SheetClose className="tap-target inline-flex size-9 items-center justify-center rounded-full ring-1 ring-ink/15 transition hover:bg-ink/5">
             <X aria-hidden className="size-4" />

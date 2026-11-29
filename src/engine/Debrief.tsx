@@ -231,7 +231,11 @@ export function Debrief({ scenario, outcome, run, backHref, onReplay, onRewind }
           </button>
         )}
         {beat < BEATS - 1 && (
-          <button type="button" onClick={() => go(beat + 1)} className={cn(BIG_BUTTON, "flex-1")}>
+          <button
+            type="button"
+            onClick={() => go(beat + 1)}
+            className={cn(BIG_BUTTON, "flex-1 lg:ml-auto lg:max-w-sm")}
+          >
             {t("debrief.next")} <ChevronRight aria-hidden className="size-4" />
           </button>
         )}

@@ -48,7 +48,7 @@ export function WhatHappened({
         : t("debrief.nothingToCatch");
 
   const main = (
-    <div className="space-y-7">
+    <div>
       <div>
         <p className="text-xl leading-snug font-semibold">{lead}</p>
         {found.length > 0 && (
@@ -80,7 +80,12 @@ export function WhatHappened({
           </section>
         )}
       </div>
+    </div>
+  );
 
+  // Phones read it top to bottom: successes first, then the score. From lg, side by side.
+  const evidence = (
+    <div className="space-y-7">
       {showScore && (
         <>
           <div>
@@ -102,17 +107,11 @@ export function WhatHappened({
           <RankStamp label={t(`rank.${result.score.rank}`)} instant={instant} />
         </>
       )}
+      {calls.map((record) => (
+        <CallReportCard key={record.nodeId} scenario={scenario} record={record} />
+      ))}
     </div>
   );
-
-  const evidence =
-    calls.length === 0 ? undefined : (
-      <div className="space-y-4">
-        {calls.map((record) => (
-          <CallReportCard key={record.nodeId} scenario={scenario} record={record} />
-        ))}
-      </div>
-    );
 
   return <BeatLayout header={header} main={main} evidence={evidence} />;
 }
