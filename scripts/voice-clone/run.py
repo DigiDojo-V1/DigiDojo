@@ -38,7 +38,7 @@ COMMANDS = {"setup", "prepare", "transcribe", "generate", "score", "report", "al
 # engine -> (venv, python version).
 VENV_OF = {
     "voxcpm2": ("voxcpm2", "3.11"),
-    "indicf5": ("indicf5", "3.10"),
+    "indicf5": ("indicf5", "3.11"),
     "maya2": ("maya2", "3.11"),
     "elevenlabs": ("elevenlabs", "3.11"),
     "metrics": ("metrics", "3.11"),

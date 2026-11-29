@@ -1,5 +1,10 @@
-# IndicF5 engine venv (Python 3.10, as its model card uses).
+# IndicF5 engine venv (Python 3.11: the card uses 3.10, but SciPy 1.15, the last for 3.10, fails to load on macOS 26).
 # Pinned to the commit tested on the Mac.
 f5-tts @ git+https://github.com/ai4bharat/IndicF5.git@13f7c4d627cc10111aea8fe9c0039462cacacdc7
 soundfile
 numpy
+# f5-tts pins numpy 1.26; pyarrow (via datasets) needs numpy 2 from 21 on.
+pyarrow<21
+# IndicF5's remote model code loads weights inside __init__ (written for transformers 4.49);
+# transformers 5 initialises on the meta device and breaks it.
+transformers<5
