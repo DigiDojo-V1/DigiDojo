@@ -7,6 +7,7 @@
     python run.py score                                       -> out/results.csv
     python run.py report                                      -> out/report.html
     python run.py all [filters]                               prepare, generate, score, report
+    python run.py serve [--device D] [--port 8765]            local clone server for the app
 
 Filters (generate / all): --engines --refs --lines --modes (comma lists), --device
 auto|mps|cuda|cpu, --takes N, --force (redo clips that exist), --machine TAG (default: the
@@ -33,7 +34,7 @@ from matrix import CONFIG, build_jobs, machine_tag  # noqa: E402
 VC = Path(__file__).resolve().parent
 ROOT = VC.parent.parent
 VENVS = Path(os.environ.get("VOICE_CLONE_VENVS") or VC / ".venvs")
-COMMANDS = {"setup", "prepare", "transcribe", "generate", "score", "report", "all"}
+COMMANDS = {"setup", "prepare", "transcribe", "generate", "score", "report", "all", "serve"}
 
 # engine -> (venv, python version).
 VENV_OF = {
@@ -218,7 +219,21 @@ def generate(opts: dict) -> int:
     return 1 if failed else 0
 
 
+def serve(argv: list[str]) -> int:
+    """The app's clone server (server.py) in the voxcpm2 venv, in the foreground."""
+    py = venv_python("voxcpm2")
+    if not py.exists():
+        print("No voxcpm2 venv yet: python run.py setup --engines voxcpm2")
+        return 1
+    try:
+        return subprocess.call([str(py), str(VC / "server.py"), *argv], cwd=VC)
+    except KeyboardInterrupt:
+        return 0
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "serve":
+        return serve(argv[1:])
     cmd, opts = parse(argv)
     if cmd == "setup":
         return setup(opts)

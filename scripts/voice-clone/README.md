@@ -183,6 +183,27 @@ Whisper. `score.py` merges every `out/<machine>/` folder it finds.
 The numbers are a guide. The listening page decides: `python3 run.py report` →
 `out/report.html` (Blind mode, two 1–5 ratings per clip, Export ratings, Reveal).
 
+## In the app: clone the player's voice
+
+"Bhai, urgent" (Trust Me Bro) can play its voice notes in the player's own voice. After the
+intro the player reads a short Hindi passage aloud (15 to 20 s); the app sends it to a local
+VoxCPM2 server, and the voice notes come out in their voice. Localhost only:
+
+```bash
+npm run voice-server        # or: python3 scripts/voice-clone/run.py serve [--device cpu] [--port 8765]
+npm run dev                 # in another terminal; the app finds the server at 127.0.0.1:8765
+```
+
+- Settings are the lab's winners: hifi mode, cfg 2.0, 10 steps, the _script_ as transcript
+  (round 2: as good as the exact transcript). Under 8 s of speech it clones from the audio
+  alone.
+- The scenario holds the script and each voice note's Hindi line (`voiceClone`, and `clone`
+  on a voice note); the API route only ever asks the model to say those lines.
+- Nothing is stored: the recording lives in a temp dir for one request, the clips only in the
+  browser's memory until the player leaves. Without the server the record step offers the
+  stock voices instead.
+- On the Mac the first voice note takes ~25 s; the rest are made while the chat plays.
+
 ## Findings so far
 
 **Round 1 (Mac, 2026-11-30, 77 clips, all rated blind by ear, 1–5).** Average "sounds like
