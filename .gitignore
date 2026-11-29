@@ -52,3 +52,9 @@ next-env.d.ts
 /scripts/art/*/source/
 /scripts/art/*/out/
 /.venv-art/
+
+# voice-clone lab: the friend's recordings and every generated clip are biometric data
+/scripts/voice-clone/recordings/
+/scripts/voice-clone/out/
+/scripts/voice-clone/.venvs/
+/scripts/voice-clone/**/__pycache__/
