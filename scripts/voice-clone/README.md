@@ -64,12 +64,12 @@ Defined in `matrix.py` (`CONFIG`). Per engine available on the machine:
 
 Unsupported combinations are skipped with a reason (`--dry-run --show-skips` lists them).
 
-| Engine       | Where                         | Device     | Languages            | Needs transcript | Out rate |
-| ------------ | ----------------------------- | ---------- | -------------------- | ---------------- | -------- |
-| `voxcpm2`    | Mac, Windows                  | mps / cuda | en, hi               | hifi only        | 48 kHz   |
-| `indicf5`    | Mac, Windows                  | mps / cuda | hi only, refs ≤ 15 s | yes              | 24 kHz   |
-| `maya2`      | Linux + NVIDIA (WSL2 on Win.) | cuda       | en, hi               | yes              | 24 kHz   |
-| `elevenlabs` | anywhere, needs key + yes     | api        | en, hi (v2, v4)      | no               | 44.1 kHz |
+| Engine       | Where                         | Device     | Languages                         | Needs transcript | Out rate |
+| ------------ | ----------------------------- | ---------- | --------------------------------- | ---------------- | -------- |
+| `voxcpm2`    | Mac, Windows                  | mps / cuda | en, hi                            | hifi only        | 48 kHz   |
+| `indicf5`    | Mac, Windows                  | mps / cuda | hi (Devanagari) only, refs ≤ 15 s | yes              | 24 kHz   |
+| `maya2`      | Linux + NVIDIA (WSL2 on Win.) | cuda       | en, hi                            | yes              | 24 kHz   |
+| `elevenlabs` | anywhere, needs key + yes     | api        | en, hi (v2, v4)                   | no               | 44.1 kHz |
 
 ## Mac (Apple Silicon)
 
@@ -103,7 +103,7 @@ three CUDA venvs).
    winget install Gyan.FFmpeg
    winget install Git.Git
    # close and reopen PowerShell so PATH picks them up
-   uv python install 3.10 3.11
+   uv python install 3.11
    ```
 3. **Code.** Clone the repo (or copy the folder over) and check out this branch:
    ```powershell
@@ -188,18 +188,42 @@ The numbers are a guide. The listening page decides: `python3 run.py report` →
 Checked against the installed packages on 2026-11-30:
 
 - **VoxCPM2** (`voxcpm` 2.0.3): `generate()` has **no `seed`** argument, so we seed torch and
-  numpy per take. On MPS it forces **float32** (bf16/fp16 glitch and loop the bad-case
-  retries), override with `VOXCPM_MPS_DTYPE` at your own risk. References are read with librosa;
-  only the denoiser uses `torchaudio.load` (needs ffmpeg).
-- **IndicF5**: the F5 loader clips any reference over **15 s** at a silence but keeps the full
-  transcript, and its chunking maths breaks past 25 s, so `indicf5` skips the ~25 s full takes.
-  English is not among its languages. Devices are picked at import (cuda → mps → cpu).
+  numpy per take (verified bit-exact on MPS). On MPS it forces **float32** (bf16/fp16 glitch and
+  loop the bad-case retries); `VOXCPM_MPS_DTYPE` overrides it at your own risk. References are
+  read with librosa; only the denoiser uses `torchaudio.load` (TorchCodec, needs FFmpeg's shared
+  libraries). On CUDA it runs `torch.compile`; if that fails (Windows has no Triton) at load or
+  on the first clip, it drops to eager on the same GPU, then to CPU, and logs the step in each
+  result row (`notes.fallback`).
+- **IndicF5** (remote `model.py`, `INF5Model`):
+  - The F5 loader clips any reference over **15 s** at a silence but keeps the full transcript,
+    and its chunking maths breaks past 25 s, so `indicf5` skips the ~25 s full takes. English is
+    not among its languages; romanised Hindi comes out as gibberish (its vocabulary is Indic
+    script).
+  - Its `__init__` builds real modules and downloads the Vocos vocoder, which today's
+    `AutoModel.from_pretrained` runs on the `meta` device ("Cannot copy out of meta tensor"). The
+    engine builds `INF5Model(config)` itself and loads `model.safetensors` (keys carry
+    `torch.compile`'s `_orig_mod.` prefix, matched with it stripped). Pinned `transformers<5`.
+  - Python **3.11**, not the card's 3.10: SciPy 1.15 (the last for 3.10) fails to load on macOS 26. `pyarrow<21`, because f5-tts pins NumPy 1.26.
+  - `torch.compile` is off except on Linux (Windows lacks Triton; MPS gains nothing), and
+    `torchaudio.load` is pointed at soundfile, so no TorchCodec / FFmpeg DLLs are needed.
+  - It runs on **MPS** (`model.to("mps")`; the remote code moves its submodules to
+    `self.device` on every call).
 - **indic-speak** (`bodhan-ai/indic-speak`): **not a drop-in**. Its card says "No voice cloning.
   Voices come from the library only", so it is not tested.
 - **Maya 2 Native** (`maya3` at commit c6b3768): `generate()` takes `seed`, `temperature`,
   `top_k`, `top_p` as sampling kwargs and needs `normalize=True` from Python.
+- **ElevenLabs**: a permission-scoped key may lack `models_read`, so the model list is
+  optional and each model is just tried. `eleven_v4` exists on the current account. If the key
+  can't read voices, a deletion is logged as `deleted-unverified` rather than claimed as checked;
+  `out/<machine>/elevenlabs/voices.jsonl` lists every clone created and deleted. A clip's time
+  includes the network and, for the first line of each reference, the upload.
 - **SpeechBrain** 1.1.2: `from speechbrain.inference.speaker import EncoderClassifier` is right;
   we fetch with `LocalStrategy.COPY` because Windows can't symlink without admin rights.
 - **ffmpeg**: Homebrew's build has no soxr resampler, so resampling happens in Python with
   `soxr` (VHQ), identical on every machine. libsndfile rejects some recorders' MP3 tags, so
   non-WAV audio is decoded by ffmpeg.
+- **Filters** are exact: `--refs hi-short` never pulls in `hi-short-3s`; name every reference
+  you want, so an upload never includes more than you named.
+
+Not tried: the community MLX port of Maya (`aruntemme/maya2-native-mlx-bf16`, ~10 GB,
+unverified). If you want it, it's an experimental extra for the Mac.

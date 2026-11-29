@@ -15,21 +15,14 @@ from common import log, main, ref_path
 
 MODEL_ID = "openbmb/VoxCPM2"
 DEFAULTS = {"cfg_value": 2.0, "inference_timesteps": 10}
-_state = {"model": None, "device": None, "denoiser": False, "fallback": None}
+_state = {"model": None, "device": None, "optimize": False, "denoiser": False, "fallback": None}
 
 
-def _load(device: str, denoiser: bool):
+def _load(device: str, denoiser: bool, optimize: bool):
     from voxcpm import VoxCPM
 
-    optimize = device.startswith("cuda")
-    try:
-        model = VoxCPM.from_pretrained(MODEL_ID, device=device, optimize=optimize, load_denoiser=denoiser)
-    except Exception as e:
-        if not optimize:
-            raise
-        log(f"[voxcpm2] torch.compile failed on {device} ({e}); retrying with optimize=False")
-        model = VoxCPM.from_pretrained(MODEL_ID, device=device, optimize=False, load_denoiser=denoiser)
-    _state.update(model=model, device=device, denoiser=denoiser)
+    model = VoxCPM.from_pretrained(MODEL_ID, device=device, optimize=optimize, load_denoiser=denoiser)
+    _state.update(model=model, device=device, optimize=optimize, denoiser=denoiser)
 
 
 def _free():
@@ -45,32 +38,47 @@ def _free():
         torch.cuda.empty_cache()
 
 
-def _fall_back(err: Exception) -> None:
-    log(f"[voxcpm2] {_state['device']} failed ({type(err).__name__}: {err}); falling back to cpu, optimize=False")
-    _state["fallback"] = f"{_state['device']} -> cpu: {type(err).__name__}: {str(err)[:200]}"
-    denoiser = _state["denoiser"]
+def _recover(err: Exception) -> None:
+    """One step down the ladder: compiled -> eager on the same device -> eager on cpu.
+
+    torch.compile (CUDA only) can fail at load or on the first generation, e.g. on Windows
+    without Triton; MPS can hit unsupported ops."""
+    device, optimize = _state["device"], _state["optimize"]
+    if optimize:
+        step = f"{device} compiled -> {device} eager"
+        target = device
+    elif device != "cpu":
+        step = f"{device} -> cpu"
+        target = "cpu"
+    else:
+        raise err
+    log(f"[voxcpm2] {type(err).__name__}: {str(err)[:300]}; falling back {step}")
+    _state["fallback"] = f"{step}: {type(err).__name__}: {str(err)[:200]}"
     _free()
-    _load("cpu", denoiser)
+    try:
+        _load(target, _state["denoiser"], optimize=False)
+    except Exception as e:
+        _state.update(device=target, optimize=False)
+        _recover(e)
 
 
 def load(device: str, jobs=(), **_) -> str:
     denoiser = any(j.get("opts", {}).get("denoise") for j in jobs)
+    optimize = device.startswith("cuda")  # torch.compile pays off on CUDA only
+    _state.update(device=device, optimize=optimize, denoiser=denoiser)
     try:
-        _load(device, denoiser)
+        _load(device, denoiser, optimize)
     except Exception as e:
-        if device == "cpu":
-            raise
-        _state["device"] = device
-        _fall_back(e)
+        _recover(e)
     # One tiny cloned generation so one-off first-call costs (kernel compilation, librosa's
     # JIT when it first loads a reference) count as load time, not as the first clip's.
     first_ref = next((ref_path(j) for j in jobs if ref_path(j)), None)
-    try:
-        _state["model"].generate(text="Warm up.", reference_wav_path=first_ref, max_len=32, retry_badcase=False)
-    except Exception as e:
-        if _state["device"] == "cpu":
-            raise
-        _fall_back(e)
+    while True:
+        try:
+            _state["model"].generate(text="Warm up.", reference_wav_path=first_ref, max_len=32, retry_badcase=False)
+            break
+        except Exception as e:
+            _recover(e)
     return _state["device"]
 
 
@@ -98,11 +106,11 @@ def clone(ref_wav, ref_text, text, lang, **opts):
     try:
         audio = _generate(*args)
     except (RuntimeError, NotImplementedError, TypeError) as e:
-        if _state["device"] != "mps":
+        if _state["device"] == "cpu" and not _state["optimize"]:
             raise
-        _fall_back(e)
+        _recover(e)
         audio = _generate(*args)
-    extra = {"device": _state["device"], "cfg_value": opts.get("cfg_value", DEFAULTS["cfg_value"]),
+    extra = {"device": _state["device"], "compiled": _state["optimize"], "cfg_value": opts.get("cfg_value", DEFAULTS["cfg_value"]),
              "inference_timesteps": opts.get("inference_timesteps", DEFAULTS["inference_timesteps"])}
     if _state["fallback"]:
         extra["fallback"] = _state["fallback"]
