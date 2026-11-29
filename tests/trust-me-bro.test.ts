@@ -169,14 +169,16 @@ describe("Bhai, bohot urgent", () => {
   });
 });
 
-describe("Try it yourself", () => {
-  it("ends the safe path with a 10-second mic and a live voice note", () => {
+describe("Live voice clone", () => {
+  it("starts with a 10-second mic and plays the clone as the scam voice note", () => {
     const s = scenario("bohot-urgent");
-    const tryIt = s.nodes["try-it"];
-    const yours = s.nodes["your-clone"];
-    if (tryIt?.kind !== "thread" || yours?.kind !== "thread") throw new Error("wrong node kinds");
-    expect(tryIt.choices.filter((c) => c.record === true)).toHaveLength(1);
-    expect(yours.messages.find((m) => m.id === "you-clone")?.voiceNote?.live).toBe(true);
+    expect(s.startNodeId).toBe("mic-check");
+    const mic = s.nodes["mic-check"];
+    const scam = s.nodes["new-number"];
+    if (mic?.kind !== "thread" || scam?.kind !== "thread") throw new Error("wrong node kinds");
+    expect(mic.choices.filter((c) => c.record === true)).toHaveLength(1);
+    expect(mic.choices.every((c) => c.nextNodeId === "the-reel")).toBe(true);
+    expect(scam.messages.find((m) => m.id === "clone-voice")?.voiceNote?.live).toBe(true);
   });
 
   it("rejects two mic choices on one screen", () => {
