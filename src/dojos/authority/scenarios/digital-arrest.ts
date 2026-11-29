@@ -22,6 +22,7 @@ export const digitalArrest = defineScenario({
     hinglish:
       "“Narcotics police” ka video call: ek FIR, ek warrant, aur sab khatam karne ka ek tareeka.",
   },
+  image: "/dojos/authority/digital-arrest.jpg",
   legit: false,
   primer: {
     title: { en: "A video call from “the police”", hinglish: "“Police” ka video call" },

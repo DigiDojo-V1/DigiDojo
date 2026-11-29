@@ -16,6 +16,7 @@ export const easyTooGood = defineScenario({
     hinglish:
       "Ek recruiter kehta hai ki tum ₹40,000 ki internship ke liye select ho gaye. Bas tumhe paise bharne hain.",
   },
+  image: "/dojos/dream-job/easy-too-good.jpg",
   legit: false,
   primer: {
     title: { en: "Too good to be true", hinglish: "Itna achha ki sach na lage" },
