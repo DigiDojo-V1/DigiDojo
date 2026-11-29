@@ -84,6 +84,7 @@ export function collectTexts(scenario: Scenario): TextField[] {
       case "outcome":
         add(`${at}.title`, node.title);
         add(`${at}.body`, node.body);
+        node.cascade?.forEach((item, i) => add(`${at}.cascade.${i}`, item.text));
         break;
     }
   }
