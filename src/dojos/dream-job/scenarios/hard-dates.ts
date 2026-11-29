@@ -114,6 +114,15 @@ export const hardDates = defineScenario({
         hinglish:
           "Tumhara Aadhaar, PAN, bank details aur selfie onboard-hr.example ko gaye, Nexora ko nahi. Inka tumhare naam pe fake accounts ya loans ke liye galat use ho sakta hai. (Kuch bhi asli collect nahi hua: yeh simulation hai.)",
       },
+      cascade: [
+        { text: "An instant-loan app you've never used ran a credit check on your PAN." },
+        {
+          text: "Nimbus Bank: someone applied to open an account in your name. Not you? Visit your branch.",
+        },
+        {
+          text: "A request to issue a new SIM on your number was made at a store in another city.",
+        },
+      ],
       rewindToNodeId: "gmail-hard",
     },
     "apk-installed": {
@@ -125,6 +134,11 @@ export const hardDates = defineScenario({
         hinglish:
           "Offer_Letter.pdf.apk ek Android app thi, PDF nahi. Install hote hi aisi app tumhare messages aur OTPs padh sakti hai. (Kuch install nahi hua: yeh simulation hai.)",
       },
+      cascade: [
+        { text: "“Offer Letter” can now read your messages and notifications." },
+        { text: "A new app is using Accessibility to control your screen." },
+        { text: "New sign-in to your email from an unknown device." },
+      ],
       rewindToNodeId: "gmail-hard",
     },
     "safe-early": {

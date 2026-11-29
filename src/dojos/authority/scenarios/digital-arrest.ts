@@ -655,6 +655,12 @@ export const digitalArrest = defineScenario({
           "Na koi refund hai, na koi case, na koi Inspector Rawat. “Government-secured account” ek money mule ka tha. Police kabhi kisi ko video call pe arrest nahi karti, aur koi bhi legal process tumhe innocent prove karne ke liye paise bharne ko nahi kehta.",
       },
       moneyDelta: -200000,
+      cascade: [
+        {
+          text: "Nimbus Bank: Rs 2,00,000.00 debited from A/c XX3307 by RTGS to S K TRADERS.",
+          amount: 200000,
+        },
+      ],
       rewindToNodeId: "arrest-deposit",
     },
     "arrest-call-lost": {
@@ -667,6 +673,12 @@ export const digitalArrest = defineScenario({
           "Na koi refund hai, na koi case, na koi Inspector Rawat. “Government-secured account” ek money mule ka tha. Police kabhi kisi ko video call pe arrest nahi karti, aur koi bhi legal process tumhe innocent prove karne ke liye paise bharne ko nahi kehta.",
       },
       moneyDelta: -200000,
+      cascade: [
+        {
+          text: "Nimbus Bank: Rs 2,00,000.00 debited from A/c XX3307 by RTGS to S K TRADERS.",
+          amount: 200000,
+        },
+      ],
       rewindToNodeId: "arrest-call",
     },
     "arrest-callback-lost": {
@@ -682,6 +694,12 @@ export const digitalArrest = defineScenario({
           "Chaalis minute ki dhamkiyon ke baad tumne ₹2,00,000 ka “deposit” bhar diya. Final notice ka ek hi maqsad tha: tumhe wapas line pe laana.",
       },
       moneyDelta: -200000,
+      cascade: [
+        {
+          text: "Nimbus Bank: Rs 2,00,000.00 debited from A/c XX3307 by RTGS to S K TRADERS.",
+          amount: 200000,
+        },
+      ],
       rewindToNodeId: "arrest-after",
     },
     "arrest-safe": {
