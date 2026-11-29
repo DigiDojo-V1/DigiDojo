@@ -532,7 +532,7 @@ function RecapStep({ onDone }: { onDone: () => void }) {
           ))}
         </div>
         <p className="mt-3 text-center text-xs text-muted-foreground">
-          {t("rank.rookie")} → {t("rank.sharp")} → {t("rank.scam-proof")}
+          {t("rank.rookie")} → {t("rank.sharp")} → {t("rank.eagle-eye")}
         </p>
       </motion.div>
 

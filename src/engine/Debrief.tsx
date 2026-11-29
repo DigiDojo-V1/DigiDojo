@@ -289,7 +289,7 @@ function ScoreCard({
           <Trophy
             className={cn(
               "size-9 shrink-0",
-              rank === "scam-proof"
+              rank === "eagle-eye"
                 ? "text-amber-500"
                 : rank === "sharp"
                   ? "text-slate-500"

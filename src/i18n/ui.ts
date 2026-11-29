@@ -9,7 +9,8 @@ import type { Locale } from "./locale";
  * Values are plain strings, or small functions when the text needs a number or a name.
  */
 
-type TacticKey = `tactic.${Tactic}.label` | `tactic.${Tactic}.explanation`;
+type TacticKey =
+  `tactic.${Tactic}.label` | `tactic.${Tactic}.explanation` | `tactic.${Tactic}.short`;
 type UiValue = string | ((...args: never[]) => string);
 
 const en = {
@@ -703,68 +704,135 @@ const en = {
     "Right reason (or a spot-on explanation) +3 · wrong reason +1 · false alarm −1 · good explanation +1",
   "rank.rookie": "Rookie",
   "rank.sharp": "Sharp",
-  "rank.scam-proof": "Scam-proof",
+  "rank.eagle-eye": "Eagle eye",
   "debrief.rule": "Rule to remember",
   "debrief.playAgain": "Play again",
+
+  // Debrief in three beats
+  "debrief.beat1": "What happened",
+  "debrief.beat2": "Why it worked on you",
+  "debrief.beat2Legit": "What to check",
+  "debrief.beat3": "Next time",
+  "debrief.beatsAria": "Debrief parts",
+  "debrief.goTo": (name: string) => `Go to ${name}`,
+  "debrief.next": "Next",
+  "debrief.back": "Back",
+  "debrief.seeAll": "See all flags",
+  "debrief.allTitle": "Every flag, in full",
+  "debrief.close": "Close",
+  "debrief.caughtLead": (caught: number, reached: number) =>
+    `You caught ${caught} of ${reached} red flag${reached === 1 ? "" : "s"}.`,
+  "debrief.caughtNone": "Nothing caught this time. Next, see what to look for.",
+  "debrief.nothingToCatch": "No red flags on the path you took.",
+  "debrief.legitLead": "This one was real, and nothing was a red flag.",
+  "debrief.skill": "Spotting skill",
+  "debrief.skillOf": "out of 100",
+  "debrief.skillHow": "Red flags you caught, minus fine messages you flagged.",
+  "debrief.rankLabel": "Rank",
+  "debrief.safeTitle": "Why this was safe",
+  "debrief.trick": "The trick",
+  "debrief.flagCount": (i: number, n: number) => `Flag ${i} of ${n}`,
+  "debrief.nextFlag": "Next flag",
+  "debrief.skipToSummary": "Skip to summary",
+  "debrief.fine": "This one was fine",
+  "debrief.fineTitle": "Fine messages you flagged",
+  "debrief.noStickers": "No red flags on your path to unpack.",
+  "debrief.exitTitle": "Your exit line",
+  "debrief.exitHint": "Make it sound like you, then save it for next time.",
+  "debrief.exitPlaceholder": "What will you say next time?",
+  "debrief.exitSave": "Save line",
+  "debrief.exitSaved": "Saved",
+  "debrief.inRealLife": "In real life",
+  "debrief.pattern": "The pattern",
+  "lean.title": "Your lean",
+  "lean.trusting": "Too trusting",
+  "lean.balanced": "Balanced",
+  "lean.jumpy": "Too jumpy",
+  "lean.aria": (band: string) => `Your lean: ${band}`,
+  "lean.verdict.trusting": "You let red flags slide. Slow down at the first ask.",
+  "lean.verdict.balanced": "You questioned the right things and let the fine ones be.",
+  "lean.verdict.jumpy": "You flagged a lot of fine messages. Real scams hide among real messages.",
 
   // Tactics: a short label and one line the debrief shows under each red flag.
   "tactic.small-win-first.label": "Small win first",
   "tactic.small-win-first.explanation":
     "They pay you a little first, so you'll trust them with a lot.",
+  "tactic.small-win-first.short": "A small payout first, so you trust them with more.",
   "tactic.pay-to-earn.label": "Pay to earn",
   "tactic.pay-to-earn.explanation":
     "They ask you to pay before you can earn. Real work never works like that.",
+  "tactic.pay-to-earn.short": "Real work never asks you to pay first.",
   "tactic.urgency.label": "Urgency",
   "tactic.urgency.explanation": "They rush you so you don't stop to think or ask anyone.",
+  "tactic.urgency.short": "A rush, so you don't stop to think.",
   "tactic.social-proof.label": "Social proof",
   "tactic.social-proof.explanation":
     "Fake members and screenshots make it look like everyone is earning.",
+  "tactic.social-proof.short":
+    "Fake members and screenshots make everyone look like they're earning.",
   "tactic.sunk-cost.label": "Sunk cost",
   "tactic.sunk-cost.explanation":
     "Once you've paid, they ask for more to 'unlock' the money you already put in.",
+  "tactic.sunk-cost.short": "Once you've paid, they ask for more to unlock it.",
   "tactic.authority.label": "Authority",
   "tactic.authority.explanation":
     "They pose as police, a bank or an officer to scare you into obeying without checking.",
+  "tactic.authority.short": "A badge or title, so you obey without checking.",
   "tactic.isolation.label": "Isolation",
   "tactic.isolation.explanation": "They tell you to keep it secret, so nobody can warn you.",
+  "tactic.isolation.short": "Keep it secret, so nobody can warn you.",
   "tactic.too-good-to-be-true.label": "Too good to be true",
   "tactic.too-good-to-be-true.explanation":
     "The money or prize is far more than the work is worth.",
+  "tactic.too-good-to-be-true.short": "Far more money than the work is worth.",
   "tactic.flattery.label": "Flattery",
   "tactic.flattery.explanation":
     "Praise and 'you've been specially selected' make you drop your guard.",
+  "tactic.flattery.short": "Praise makes you drop your guard.",
   "tactic.impersonation.label": "Impersonation",
   "tactic.impersonation.explanation": "They pretend to be someone you know or trust.",
+  "tactic.impersonation.short": "They pretend to be someone you know or trust.",
   "tactic.no-real-process.label": "No real process",
   "tactic.no-real-process.explanation":
     "No interview, no named people, vague duties: a real employer actually selects you.",
+  "tactic.no-real-process.short":
+    "No interview, no named people: real employers actually select you.",
   "tactic.data-harvest.label": "Data harvesting",
   "tactic.data-harvest.explanation":
     "They want your ID, bank details or selfie, which can be misused for fraud or loans.",
+  "tactic.data-harvest.short": "Your ID or bank details can be misused for fraud.",
   "tactic.malicious-file.label": "Disguised file",
   "tactic.malicious-file.explanation":
     "A file dressed up as a document is really an app that can take over your phone.",
+  "tactic.malicious-file.short": "A “document” that's really an app that takes over your phone.",
   "tactic.disguised-link.label": "Disguised link",
   "tactic.disguised-link.explanation":
     "The link looks familiar but goes somewhere else. Check the real destination.",
+  "tactic.disguised-link.short": "The link looks familiar but goes somewhere else.",
   "tactic.fear.label": "Fear",
   "tactic.fear.explanation":
     "A shock first (an FIR, a frozen account, arrest) so panic takes over before you think.",
+  "tactic.fear.short": "A shock first, so panic beats thinking.",
   "tactic.blocks-verification.label": "Blocks checking",
   "tactic.blocks-verification.explanation":
     "They talk you out of hanging up, visiting the branch or calling the official number, because checking would expose them.",
+  "tactic.blocks-verification.short": "They stop you checking, because checking would expose them.",
   "tactic.fake-proof.label": "Fake proof",
   "tactic.fake-proof.explanation":
     "An ID number, a badge, a stamped PDF or your own details read back to you proves nothing. Anyone can fake them.",
+  "tactic.fake-proof.short": "IDs, stamps and your own details read back prove nothing.",
   "tactic.secret-code.label": "Asks for a code",
   "tactic.secret-code.explanation":
     "An OTP, PIN or CVV is the key to your money. No bank, police officer or company ever asks you to read one out.",
+  "tactic.secret-code.short": "No real bank or officer ever asks for an OTP.",
   "tactic.small-ask.label": "Small ask first",
   "tactic.small-ask.explanation":
     "A tiny request (₹10, “just confirm your name”) feels harmless, and every yes makes the next, bigger one easier.",
+  "tactic.small-ask.short": "Each tiny yes makes the next, bigger ask easier.",
   "tactic.pay-to-clear.label": "Pay to make it go away",
   "tactic.pay-to-clear.explanation":
     "A “deposit”, “fine” or “fee” to clear a threat. No court, police force or bank settles anything this way.",
+  "tactic.pay-to-clear.short": "No court, police or bank settles a threat for a fee.",
 } satisfies Record<string, UiValue> & Record<TacticKey, string>;
 
 export type UiDict = typeof en;
