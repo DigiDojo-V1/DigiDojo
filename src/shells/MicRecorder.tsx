@@ -80,8 +80,8 @@ function formatLeft(ms: number): string {
 /**
  * A round mic button that records for exactly `seconds` seconds. While it records, a ring
  * around the button glows with the voice's loudness and fills up as time runs out. A click
- * records in "known" mode, where the audio is thrown away. Ctrl+Shift+Enter records in "any"
- * mode and hands the audio to `onDone`, in memory only, for a live voice clone.
+ * records in "any" mode and hands the audio to `onDone`, in memory only, for a live voice clone.
+ * Ctrl+Shift+Enter records in "known" mode, where the audio is thrown away.
  */
 export function MicRecorder({
   seconds = 10,
@@ -117,12 +117,12 @@ export function MicRecorder({
     [disabled, mode],
   );
 
-  // Ctrl+Shift+Enter starts an "any voice" recording.
+  // Ctrl+Shift+Enter starts a "known voice" recording, which keeps no audio.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Enter" && event.ctrlKey && event.shiftKey) {
         event.preventDefault();
-        void start("any");
+        void start("known");
       }
     };
     window.addEventListener("keydown", onKey);
@@ -198,7 +198,7 @@ export function MicRecorder({
         )}
         <button
           type="button"
-          onClick={() => void start("known")}
+          onClick={() => void start("any")}
           disabled={disabled || recording}
           aria-label={recording ? t("mic.recording") : t("mic.record")}
           aria-pressed={recording}

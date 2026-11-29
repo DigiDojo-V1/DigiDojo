@@ -13,9 +13,9 @@ const SCAMMER = { name: "+91 81204 66379", subtitle: "online" };
 const KABIR = { name: "Kabir", subtitle: "last seen today at 11:40" };
 
 /**
- * The 10-second recording before the story. A tap keeps nothing, and the scam voice note plays
- * the prebaked clone of Kabir. Ctrl+Shift+Enter clones the speaker live, and the scam voice note
- * says the same line in their voice. See voice-server/README.md.
+ * The 10-second recording before the story. A tap clones the speaker live, and the scam voice
+ * note says the line in their voice. Without a voice server, or with Ctrl+Shift+Enter (which
+ * keeps nothing), it plays the prebaked clone of Kabir. See voice-server/README.md.
  */
 const MIC_CHECK = { name: "Mic check", subtitle: "Simulation" };
 

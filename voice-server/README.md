@@ -14,8 +14,8 @@ cd voice-server
 
 Then open the site in **Chrome** on the same Mac (the live site or `npm run dev`). Start Bhai, bohot urgent: the first screen is the 10-second mic.
 
-- **Tap the mic:** records 10 seconds, and the scam voice note plays Kabir's pre-made clone. Works on any device, no server needed.
-- **Ctrl+Shift+Enter:** records 10 seconds and sends it here. The scam voice note then plays the script in the speaker's voice. Expect roughly 10 to 40 seconds of "copying the voice…" on an M-series Mac.
+- **Tap the mic:** records 10 seconds and sends it here. The scam voice note then plays the script in the speaker's voice. Expect roughly 10 to 40 seconds of "copying the voice…" on an M-series Mac.
+- **Ctrl+Shift+Enter:** records 10 seconds, keeps nothing, and the scam voice note plays Kabir's pre-made clone. Works on any device, no server needed.
 
 If the server isn't running, or the browser blocks the call, the scam voice note falls back to Kabir's pre-made voice note.
 
