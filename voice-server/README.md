@@ -19,10 +19,21 @@ Then open the site in **Chrome** on the same Mac (the live site or `npm run dev`
 
 If the server isn't running, or the browser blocks the call, the scam voice note falls back to Kabir's pre-made voice note.
 
+## On a Windows demo PC (NVIDIA GPU)
+
+Needs Python 3.11 (python.org or the Microsoft Store) and Git. No ffmpeg needed: setup installs `imageio-ffmpeg`, which bundles one.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File voice-server\setup.ps1   # once: downloads ~5 GB, ends with one test clone
+powershell -ExecutionPolicy Bypass -File voice-server\run.ps1     # before every demo; leave this window open
+```
+
+It installs the CUDA 12.1 build of PyTorch, which runs on NVIDIA cards from the GTX 900 / Quadro P series onwards. Without an NVIDIA GPU it falls back to the CPU, where one clone takes many minutes: too slow for a live demo, so the scam voice note falls back to Kabir's pre-made clone. Then open the site in Chrome or Edge on the same PC and use the mic exactly as on the Mac.
+
 ## Privacy and consent
 
 - Ask before you record anyone, and tell them their voice will be copied for this demo only.
-- The recording goes only to `localhost` on the demo Mac. The server deletes the upload and the result as soon as it replies, and the site keeps the clone only in memory until the page closes.
+- The recording goes only to `localhost` on the demo computer. The server deletes the upload and the result as soon as it replies, and the site keeps the clone only in memory until the page closes.
 
 ## Settings
 

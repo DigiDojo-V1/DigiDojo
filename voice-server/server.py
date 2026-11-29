@@ -1,11 +1,12 @@
 """DigiDojo live voice-clone server, for the "Bhai, bohot urgent" demo.
 
-Runs on the presenting computer (made for an Apple Silicon Mac). The site sends a 10-second
-recording; this turns the fixed scam script (a real person's performance of it) into that voice
-with Seed-VC and sends the audio back. Nothing is kept: every file is deleted after the reply.
+Runs on the presenting computer (an Apple Silicon Mac, or Windows with an NVIDIA GPU). The site
+sends a 10-second recording; this turns the fixed scam script (a real person's performance of it)
+into that voice with Seed-VC and sends the audio back. Nothing is kept: every file is deleted
+after the reply.
 
-    ./setup.sh          # once
-    ./run.sh            # before each demo; listens on http://localhost:8765
+    ./setup.sh          # once (Mac)        | .\setup.ps1 (Windows)
+    ./run.sh            # before each demo  | .\run.ps1   (Windows); listens on http://localhost:8765
 """
 
 import os
@@ -29,6 +30,23 @@ SCRIPT = HERE.parent / "scripts" / "voice-clone" / "bohot-urgent-performance.wav
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 DIFFUSION_STEPS = os.environ.get("VOICE_STEPS", "30")
 
+
+def find_ffmpeg() -> str:
+    """A system ffmpeg if there is one (the Mac setup installs it), else the one bundled with
+    the imageio-ffmpeg package (the Windows setup installs that)."""
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError:
+        sys.exit("ffmpeg not found: install it, or pip install imageio-ffmpeg")
+
+
+FFMPEG = find_ffmpeg()
+
 app = FastAPI(title="DigiDojo voice clone")
 app.add_middleware(
     CORSMiddleware,
@@ -48,7 +66,8 @@ async def private_network_access(request: Request, call_next):
 
 @app.get("/health")
 def health():
-    return {"ok": SCRIPT.exists() and (SEED_VC / "inference.py").exists()}
+    ok = SCRIPT.exists() and (SEED_VC / "inference.py").exists() and Path(FFMPEG).exists()
+    return {"ok": ok}
 
 
 def run(cmd, cwd=None):
@@ -70,7 +89,7 @@ async def clone(audio: UploadFile = File(...)):
         del data
         # The browser sends webm/ogg/mp4. Seed-VC wants a plain wav.
         voice = work / "voice.wav"
-        run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-ac", "1", "-ar", "22050", str(voice)])
+        run([FFMPEG, "-loglevel", "error", "-y", "-i", str(raw), "-ac", "1", "-ar", "22050", str(voice)])
         raw.unlink()
         out_dir = work / "out"
         started = time.time()
