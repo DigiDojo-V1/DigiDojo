@@ -137,6 +137,7 @@ export const easyTooGood = defineScenario({
           "Tumne “refundable” fee karan.sethi@okaxis ko bhari, jo kisi ek insaan ki UPI ID hai, Nexora ki nahi. Genuine recruitment mein kabhi registration fee nahi lagti.",
       },
       moneyDelta: -1499,
+      cascade: [{ text: "A/c XX4821 debited ₹1,499 by UPI to KARAN SETHI.", amount: 1499 }],
       rewindToNodeId: "li-dm",
     },
     safe: {

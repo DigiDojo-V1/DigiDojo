@@ -234,6 +234,7 @@ export const mediumWhatsapp = defineScenario({
           "“Equipment partner” Nexora nahi tha, aur deposit kabhi wapas nahi aaya. Genuine recruitment mein laptop ya refundable deposit ki zaroorat nahi hoti.",
       },
       moneyDelta: -2499,
+      cascade: [{ text: "A/c XX4821 debited ₹2,499 by UPI to TECHALLOC SOLUTIONS.", amount: 2499 }],
       rewindToNodeId: "wa-screen",
     },
     "reply-sent": {
@@ -246,6 +247,7 @@ export const mediumWhatsapp = defineScenario({
           "Tumhara acceptance nexora.onboarding.desk@gmail.com pe gaya, Nexora ko nahi. “Onboarding desk” ne tumhe clause 8.4 dikhaya aur tumne ₹2,499 ka laptop deposit bhar diya. Refundable fee bhi fee hi hai.",
       },
       moneyDelta: -2499,
+      cascade: [{ text: "A/c XX4821 debited ₹2,499 by UPI to TECHALLOC SOLUTIONS.", amount: 2499 }],
       rewindToNodeId: "gmail-medium",
     },
     "safe-early": {

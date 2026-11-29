@@ -84,6 +84,8 @@ Copy one block per ending.
 **Title:**
 **Text:** (what happened, in 1 to 2 sentences)
 **Money:** (e.g. −₹4,550; leave blank if none)
+**Phone alerts:** (losses and compromises only, 1 to 4 lines, in the order they arrive. Money: "Nimbus Bank: A/c XX4821 debited ₹1,000 by UPI to …" with the amount; the amounts must add up to the money lost. Access: "Your recovery email was changed." Fictional banks, masked numbers.)
+**Balance before:** (optional, e.g. ₹38,000, only if the story gives one)
 **Rewind to:** `<scene-id>` (for losses: the scene where the player could have stopped)
 
 ## Debrief

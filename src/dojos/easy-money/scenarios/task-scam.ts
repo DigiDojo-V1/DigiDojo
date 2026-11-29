@@ -398,6 +398,14 @@ export const taskScam = defineScenario({
           "Tumhara “₹11,200 balance” kabhi asli tha hi nahi. Tumne jaldi ruk ke report kiya, isse police ke paas paisa freeze karwane ka sabse achha mauka hota hai, par aksar zyada tar paisa ja chuka hota hai.",
       },
       moneyDelta: -7370,
+      cascade: [
+        { text: "Nimbus Bank: A/c XX2719 debited ₹1,000 by UPI to TASKEARN VIP.", amount: 1000 },
+        { text: "Nimbus Bank: A/c XX2719 debited ₹8,000 by UPI to TASKEARN VIP.", amount: 8000 },
+        {
+          text: "Earlier credits to A/c XX2719: ₹150 from RIYA DIGITAL, ₹1,480 from TASKEARN PAYOUTS.",
+          amount: -1630,
+        },
+      ],
       rewindToNodeId: "vip-paid",
     },
     "lost-big": {
@@ -410,6 +418,15 @@ export const taskScam = defineScenario({
           "₹25,000 ke baad ek aur “error” aaya aur ek aur fee. Hamesha aata hai. Jaise hi tumne paise dena band kiya, group ne tumhe block kar diya.",
       },
       moneyDelta: -32370,
+      cascade: [
+        { text: "Nimbus Bank: A/c XX2719 debited ₹1,000 by UPI to TASKEARN VIP.", amount: 1000 },
+        { text: "Nimbus Bank: A/c XX2719 debited ₹8,000 by UPI to TASKEARN VIP.", amount: 8000 },
+        { text: "Nimbus Bank: A/c XX2719 debited ₹25,000 by UPI to TASKEARN VIP.", amount: 25000 },
+        {
+          text: "Earlier credits to A/c XX2719: ₹150 from RIYA DIGITAL, ₹1,480 from TASKEARN PAYOUTS.",
+          amount: -1630,
+        },
+      ],
       rewindToNodeId: "withdraw-blocked",
     },
   },

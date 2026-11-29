@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { motion } from "motion/react";
-import { RotateCcw } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { Check, RotateCcw } from "lucide-react";
 import { HomeShell } from "@/components/home/HomeShell";
 import { BIG_BUTTON, CardBack, OUTLINE_BUTTON, ScreenCard } from "@/components/home/ScreenCard";
-import { DISPLAY, MONO } from "@/components/landing/styles";
+import { DISPLAY, MONO, NUMERALS } from "@/components/landing/styles";
 import { useLocale, useT, useText } from "@/i18n/hooks";
 import type { Locale } from "@/i18n/locale";
 import { formatRupees } from "@/lib/format";
+import { DURATION, SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { CallShell } from "@/shells/CallShell";
 import { ChatShell } from "@/shells/ChatShell";
@@ -16,6 +17,9 @@ import { SmsShell } from "@/shells/SmsShell";
 import type { ShellProps } from "@/shells/types";
 import { UpiShell } from "@/shells/UpiShell";
 import { Debrief } from "./Debrief";
+import { hasDrain, needsFirstHour } from "./drain";
+import { FirstHourCard } from "./FirstHourCard";
+import { MoneyDrain } from "./MoneyDrain";
 import { Flagging, useFlagActions } from "./Flagging";
 import { HowToPlay } from "./HowToPlay";
 import { LiveCallView } from "./LiveCallView";
@@ -138,14 +142,13 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
   if (node.kind === "outcome") {
     const rewindTarget = node.rewindToNodeId;
     return (
-      <HomeShell>
-        <OutcomeView
-          outcome={node}
-          backHref={backHref}
-          onRewind={rewindTarget !== undefined ? () => rewind(rewindTarget) : undefined}
-          onDebrief={openDebrief}
-        />
-      </HomeShell>
+      <OutcomeScreen
+        key={`${trail.length}-${rewinds}`}
+        outcome={node}
+        backHref={backHref}
+        onRewind={rewindTarget !== undefined ? () => rewind(rewindTarget) : undefined}
+        onDebrief={openDebrief}
+      />
     );
   }
 
@@ -326,6 +329,36 @@ function voiceSrcFor(scenario: Scenario, messageId: string, locale: Locale): str
 
 /* ------------------------------------------------------------------ */
 
+/** An outcome: the money drain first when something was taken, then the outcome card. */
+function OutcomeScreen({
+  outcome,
+  backHref,
+  onRewind,
+  onDebrief,
+}: {
+  outcome: OutcomeNode;
+  backHref: string;
+  onRewind?: () => void;
+  onDebrief: () => void;
+}) {
+  const [drained, setDrained] = useState(() => !hasDrain(outcome));
+  // The drain covers the page, so the card underneath opens at its top.
+  useLayoutEffect(() => {
+    if (drained) window.scrollTo(0, 0);
+  }, [drained]);
+  if (!drained) return <MoneyDrain outcome={outcome} onDone={() => setDrained(true)} />;
+  return (
+    <HomeShell>
+      <OutcomeView
+        outcome={outcome}
+        backHref={backHref}
+        onRewind={onRewind}
+        onDebrief={onDebrief}
+      />
+    </HomeShell>
+  );
+}
+
 function OutcomeView({
   outcome,
   backHref,
@@ -339,39 +372,63 @@ function OutcomeView({
 }) {
   const t = useT();
   const text = useText();
+  const reduced = useReducedMotion() === true;
   const style = OUTCOME_STYLE[outcome.result];
   const Icon = style.icon;
+  const delta = outcome.moneyDelta ?? 0;
   return (
-    <ScreenCard>
+    <ScreenCard className="bg-paper-card text-ink">
       <CardBack href={backHref} label={t("nav.back")} />
       <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="mt-6 flex flex-col items-center text-center md:mt-8"
+        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={reduced ? { duration: DURATION.quick } : SPRING.house}
+        className="mt-4 flex flex-col items-center text-center md:mt-6"
       >
         <span
-          className={cn("flex size-16 items-center justify-center rounded-full ring-1", style.soft)}
+          className={cn("flex size-12 items-center justify-center rounded-full ring-1", style.soft)}
         >
-          <Icon className={cn("size-8", style.tone)} aria-hidden />
+          <Icon className={cn("size-6", style.tone)} aria-hidden />
         </span>
-        <p className={cn(MONO, "mt-4", style.tone)}>{t(`outcome.${outcome.result}`)}</p>
-        <h1 className={`${DISPLAY} mt-3 text-[clamp(40px,10vw,64px)] leading-[0.9]`}>
-          {text(outcome.title)}
-        </h1>
-        {outcome.moneyDelta !== undefined && outcome.moneyDelta !== 0 && (
+        <p className={cn(MONO, "mt-3", style.tone)}>{t(`outcome.${outcome.result}`)}</p>
+
+        {delta !== 0 && (
           <p
             className={cn(
-              "mt-4 text-3xl font-bold tabular-nums",
-              outcome.moneyDelta < 0 ? "text-red-700" : "text-emerald-700",
+              NUMERALS,
+              "mt-2 text-[clamp(64px,19vw,112px)] leading-[0.95] font-medium tracking-tight tabular-nums",
+              delta < 0 ? "text-loss" : "text-safe",
             )}
           >
-            {formatRupees(outcome.moneyDelta, { signed: true })}
+            {formatRupees(delta, { signed: true })}
           </p>
         )}
-        <p className="mt-4 text-lg leading-relaxed text-black/70">{text(outcome.body)}</p>
+        {delta === 0 && outcome.result === "safe" && (
+          <p
+            className={cn(NUMERALS, "mt-2 flex items-center gap-3 text-5xl font-medium text-safe")}
+          >
+            {t("outcome.nothingLost")}
+            <span
+              aria-hidden
+              className="flex size-9 -rotate-12 items-center justify-center rounded-full ring-2 ring-safe"
+            >
+              <Check className="size-5" strokeWidth={3} />
+            </span>
+          </p>
+        )}
+
+        <h1 className={`${DISPLAY} mt-3 text-[clamp(36px,9vw,56px)] leading-[0.92]`}>
+          {text(outcome.title)}
+        </h1>
+        <p className="mt-4 text-lg leading-relaxed text-ink/70">{text(outcome.body)}</p>
+        {outcome.result === "missed-opportunity" && (
+          <p className="mt-3 text-base leading-relaxed text-ink/80">{t("outcome.missedLine")}</p>
+        )}
       </motion.div>
 
-      <div className="mt-8 flex flex-col gap-3">
+      {needsFirstHour(outcome) && <FirstHourCard className="mt-7" />}
+
+      <div className="mt-7 flex flex-col gap-3">
         <button type="button" onClick={onDebrief} className={BIG_BUTTON}>
           {t("outcome.seeDebrief")}
         </button>

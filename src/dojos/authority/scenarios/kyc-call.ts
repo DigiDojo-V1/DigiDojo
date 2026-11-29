@@ -777,6 +777,12 @@ export const kycCall = defineScenario({
           "OTP ₹10 ki fee ke liye nahi tha. Usne tumhare account se ₹49,999 ki payment approve kar di, aur “fee link” bhi isi liye tha ki tum woh bhi approve kar do. Koi genuine insaan kabhi OTP padh ke sunane ko nahi kehta.",
       },
       moneyDelta: -49999,
+      cascade: [
+        {
+          text: "Nimbus Bank: Rs 49,999.00 debited from A/c XX4821 to KYCVERIFY SERVICES.",
+          amount: 49999,
+        },
+      ],
       rewindToNodeId: "kyc-otp",
     },
     "kyc-call-lost": {
@@ -789,6 +795,12 @@ export const kycCall = defineScenario({
           "Chahe tumne OTP padh ke sunaya ho ya ₹10 ki “fee” bhari ho, tumne chaabi de di: us code ne tumhare account se ₹49,999 ki payment approve kar di. Koi genuine insaan kabhi OTP padh ke sunane ko nahi kehta.",
       },
       moneyDelta: -49999,
+      cascade: [
+        {
+          text: "Nimbus Bank: Rs 49,999.00 debited from A/c XX4821 to KYCVERIFY SERVICES.",
+          amount: 49999,
+        },
+      ],
       rewindToNodeId: "kyc-call",
     },
     "kyc-link-lost": {
@@ -804,6 +816,17 @@ export const kycCall = defineScenario({
           "Page Nimbus Bank jaisa dikhta tha aur usne tumhara card number, expiry aur phir OTP maanga. Kuch hi minute mein tumhare card se ₹24,600 kharch ho gaye. KYC official app mein ya branch mein update hota hai, kabhi text ke link se nahi.",
       },
       moneyDelta: -24600,
+      cascade: [
+        {
+          text: "Nimbus Bank: card XX7710 used for Rs 9,800.00 at GIFTCARD HUB ONLINE.",
+          amount: 9800,
+        },
+        {
+          text: "Nimbus Bank: card XX7710 used for Rs 8,300.00 at VOLTSHOP DIGITAL.",
+          amount: 8300,
+        },
+        { text: "Nimbus Bank: card XX7710 used for Rs 6,500.00 at PAYGRID WALLET.", amount: 6500 },
+      ],
       rewindToNodeId: "kyc-after",
     },
     "kyc-exposed-link-lost": {
@@ -819,6 +842,17 @@ export const kycCall = defineScenario({
           "Unhone tumhara account number aur PAN isliye bataya kyunki tumne call pe khud diye the. Link ek fake bank page pe le gaya jisne tumhare card details aur OTP le liye: ₹24,600 gaye.",
       },
       moneyDelta: -24600,
+      cascade: [
+        {
+          text: "Nimbus Bank: card XX7710 used for Rs 9,800.00 at GIFTCARD HUB ONLINE.",
+          amount: 9800,
+        },
+        {
+          text: "Nimbus Bank: card XX7710 used for Rs 8,300.00 at VOLTSHOP DIGITAL.",
+          amount: 8300,
+        },
+        { text: "Nimbus Bank: card XX7710 used for Rs 6,500.00 at PAYGRID WALLET.", amount: 6500 },
+      ],
       rewindToNodeId: "kyc-after-exposed",
     },
     "kyc-safe": {
@@ -856,6 +890,12 @@ export const kycCall = defineScenario({
         hinglish:
           "Tumne report kiya aur bank ne tumhare account pe nazar rakhni shuru kar di. Par tumhara PAN aur account number ab ek scammer ki list mein hai, toh aur bhi asli lagne wale calls ke liye ready raho jo yeh details tumhe hi suna denge.",
       },
+      cascade: [
+        { text: "Nimbus Bank: a request to add a new payee to A/c XX4821 was blocked." },
+        {
+          text: "Nimbus Bank: your fraud report is logged. Extra checks are now on for your account.",
+        },
+      ],
       rewindToNodeId: "kyc-call",
     },
     "kyc-exposed-quiet": {
@@ -867,6 +907,10 @@ export const kycCall = defineScenario({
         hinglish:
           "Tumhara PAN aur account number leak ho chuka hai, aur agla call asli lagne ke liye yahi tumhe suna dega. Apne bank ko batao aur number report karo taaki woh block ho sake.",
       },
+      cascade: [
+        { text: "3 missed calls from an unknown number." },
+        { text: "New SMS: “As per your PAN BXKPN4821Q, your KYC is still pending…”" },
+      ],
       rewindToNodeId: "kyc-call",
     },
   },

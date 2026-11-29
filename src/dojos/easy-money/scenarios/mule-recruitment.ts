@@ -371,6 +371,15 @@ export const muleRecruitment = defineScenario({
         hinglish:
           "Woh ₹48,000 ek task-scam victim ke paise the. Unki 1930 complaint seedha tumhare account tak pahunchi: bank ne tumhari fee ke paison samet account freeze kar diya, aur police ne case mein tumhara naam daal diya. Woh ₹4,800 kabhi tumhare the hi nahi.",
       },
+      cascade: [
+        { text: "New net banking login to A/c XX5306 from an unknown device." },
+        {
+          text: "Nimbus Bank: A/c XX5306 is frozen. It is linked to a cybercrime complaint. Visit your branch.",
+        },
+        {
+          text: "Cyber Crime Cell: your account is named in a fraud complaint. You will be called to give a statement.",
+        },
+      ],
       rewindToNodeId: "wa-first-job",
     },
     reported: {
@@ -385,6 +394,15 @@ export const muleRecruitment = defineScenario({
         hinglish:
           "Tumne ₹48,000 aage nahi bheje aur ghante bhar mein report kar diya, toh victim ko paisa wapas mil saka. Par unke paas ab bhi tumhara card, PIN aur login tha: hafton tak tumhara account frozen raha, jab tak tumne statement diya aur naya card banwaya.",
       },
+      cascade: [
+        { text: "New net banking login to A/c XX5306 from an unknown device." },
+        {
+          text: "Nimbus Bank: A/c XX5306 is on hold while we investigate. Visit your branch with ID.",
+        },
+        {
+          text: "Nimbus Bank: debit card XX6603 is blocked at your request. A new card takes 7 to 10 days.",
+        },
+      ],
       rewindToNodeId: "wa-setup",
     },
   },

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { BatteryFull, Signal, Wifi } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useInDojoPanel } from "./panel-slot";
 
 /**
@@ -9,11 +10,26 @@ import { useInDojoPanel } from "./panel-slot";
  * phone mockup centred next to the Dojo panel. On phones this renders its children as they are.
  * A shell inside it should use `min-h-dvh lg:min-h-full` for its root, so it fills the phone.
  */
-export function PhoneFrame({ children }: { children: ReactNode }) {
+export function PhoneFrame({
+  children,
+  always = false,
+  backdrop = true,
+}: {
+  children: ReactNode;
+  /** Draw the mockup even outside the docked player (the money drain on desktop). */
+  always?: boolean;
+  /** The grey backdrop around the phone. Off when the caller draws its own. */
+  backdrop?: boolean;
+}) {
   const docked = useInDojoPanel();
-  if (!docked) return <>{children}</>;
+  if (!docked && !always) return <>{children}</>;
   return (
-    <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#f5f5f5,#d4d4d4)] p-6">
+    <div
+      className={cn(
+        "flex h-full min-h-0 flex-1 items-center justify-center p-6",
+        backdrop && "bg-[radial-gradient(circle_at_50%_40%,#f5f5f5,#d4d4d4)]",
+      )}
+    >
       <div className="flex h-[min(844px,100%)] w-[390px] shrink-0 flex-col overflow-hidden rounded-[52px] border-[12px] border-neutral-900 bg-white shadow-2xl">
         <div
           aria-hidden

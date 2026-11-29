@@ -481,6 +481,19 @@ export const OUTCOME_RESULTS = [
 export const OutcomeResultSchema = z.enum(OUTCOME_RESULTS);
 export type OutcomeResult = z.infer<typeof OutcomeResultSchema>;
 
+/** One alert in an outcome's drain. */
+export const CascadeItemSchema = z.strictObject({
+  /** The alert text, e.g. "A/c XX4821 debited ₹5,000 to KYCVERIFY SERVICES". Fictional banks only. */
+  text: LocalizedTextSchema,
+  /** Rupees debited (positive). A credit that came back earlier, like a bait payout, is negative. */
+  amount: z
+    .number()
+    .int()
+    .refine((n) => n !== 0, "amount can't be 0")
+    .optional(),
+});
+export type CascadeItem = z.output<typeof CascadeItemSchema>;
+
 export const OutcomeNodeSchema = z.strictObject({
   kind: z.literal("outcome"),
   result: OutcomeResultSchema,
@@ -490,6 +503,13 @@ export const OutcomeNodeSchema = z.strictObject({
   moneyDelta: z.number().int().optional(),
   /** The decision node the player can rewind to. */
   rewindToNodeId: kebabCase.optional(),
+  /**
+   * The phone alerts the money drain stacks in before the outcome card (loss, partial-loss and
+   * compromised only): debit alerts with an `amount`, or access alerts ("New login…") without.
+   */
+  cascade: z.array(CascadeItemSchema).min(1).max(4).optional(),
+  /** The player's balance before the loss, if the story gives one. The drain rolls it down. */
+  balanceBefore: z.number().int().positive().optional(),
 });
 export type OutcomeNode = z.output<typeof OutcomeNodeSchema>;
 
@@ -577,6 +597,7 @@ function checkScenarioGraph(s: ScenarioData, ctx: z.RefinementCtx): void {
           );
         }
       }
+      checkCascade(node, at, issue);
       continue;
     }
 
@@ -708,6 +729,38 @@ function checkScenarioGraph(s: ScenarioData, ctx: z.RefinementCtx): void {
 
   if (nodeIds.has(s.startNodeId) && !canReachOutcome(s)) {
     issue(["startNodeId"], "no outcome node can be reached from startNodeId");
+  }
+}
+
+const DRAIN_RESULTS: readonly OutcomeResult[] = ["loss", "partial-loss", "compromised"];
+
+/** An outcome's drain data agrees with its result and its money. */
+function checkCascade(
+  node: OutcomeNode,
+  at: PropertyKey[],
+  issue: (path: PropertyKey[], message: string) => void,
+): void {
+  const drains = DRAIN_RESULTS.includes(node.result);
+  if (node.cascade !== undefined && !drains) {
+    issue([...at, "cascade"], `cascade is for loss, partial-loss and compromised outcomes only`);
+  }
+  if (node.balanceBefore !== undefined) {
+    if (node.moneyDelta === undefined || node.moneyDelta >= 0) {
+      issue([...at, "balanceBefore"], `balanceBefore needs a negative moneyDelta`);
+    } else if (node.balanceBefore + node.moneyDelta < 0) {
+      issue([...at, "balanceBefore"], `balanceBefore is smaller than the money lost`);
+    }
+  }
+  const cascade = node.cascade ?? [];
+  if (cascade.length > 0 && cascade.every((item) => item.amount !== undefined)) {
+    const total = cascade.reduce((sum, item) => sum + (item.amount ?? 0), 0);
+    const lost = -(node.moneyDelta ?? 0);
+    if (total !== lost) {
+      issue(
+        [...at, "cascade"],
+        `cascade amounts add up to ${total}, but the outcome loses ${lost} (moneyDelta ${node.moneyDelta ?? "missing"})`,
+      );
+    }
   }
 }
 

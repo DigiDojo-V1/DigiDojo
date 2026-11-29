@@ -149,6 +149,9 @@ type ScenarioNode =
       body: LocalizedText;
       moneyDelta?: number; // rupees, negative = lost
       rewindToNodeId?: string;
+      // The money drain before the outcome card (loss, partial-loss, compromised only):
+      cascade?: { text: LocalizedText; amount?: number }[]; // 1–4 phone alerts, see below
+      balanceBefore?: number; // the player's balance before the loss, if the story gives one
     };
 
 interface Message {
@@ -165,6 +168,19 @@ interface Choice {
   nextNodeId: string;
 }
 ```
+
+### The money drain and the First-Hour card
+
+When an outcome loses money (`moneyDelta < 0`) or has a `cascade`, the player sees a short drain before the outcome card: a "Payment successful" tick, the cascade's alerts stacking in like phone notifications, the rupees rolling, then the camera pulls back and the loss shows large in red. A tap skips it; with reduced motion it shows still.
+
+- **`cascade`**: one to four alerts, written as the fake phone would show them. Use fictional banks (Nimbus Bank) and masked numbers (`A/c XX4821`).
+  - A debit has an `amount` in rupees: `{ text: "Nimbus Bank: A/c XX4821 debited ₹1,000 by UPI to TASKEARN VIP.", amount: 1000 }`.
+  - Money that came back earlier (a bait payout) is a negative amount, so the total still matches `moneyDelta`.
+  - An access alert has no amount: `{ text: "Your recovery email was changed." }`. Compromised outcomes use these.
+- **`balanceBefore`**: if set, the drain rolls the balance down from it; otherwise the lost amount counts up from ₹0.
+- With no `cascade`, a money loss shows one generic debit banner for the full amount.
+
+Loss, partial-loss and compromised outcome cards also show the First-Hour card (call 1930, file at cybercrime.gov.in, tell the bank, keep evidence). It's UI, not scenario data; `debrief.realWorldAction` stays as it is.
 
 ### Evidence, email and triage (added for Dream Job)
 
@@ -211,6 +227,7 @@ interface Address { id: string; address: string; redFlagId?: string }
 Validation (in `defineScenario` during dev and in `tests/scenarios.test.ts`):
 
 - `startNodeId`, every `nextNodeId` and every `rewindToNodeId` points to an existing node (rewinds point to a non-outcome node).
+- An outcome's `cascade` is for loss, partial-loss and compromised outcomes only. When every item has an `amount`, the amounts add up to `-moneyDelta`. `balanceBefore` needs a negative `moneyDelta` and must cover it.
 - Every `redFlagId` exists in `redFlags`, and every red flag is used by at least one flaggable item.
 - Every `evidence` id and attachment `documentId` is a panel.
 - Every scenario can reach at least one outcome.

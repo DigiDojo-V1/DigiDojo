@@ -64,6 +64,12 @@ export const loginBonus = defineScenario({
         hinglish:
           "nexora.example.candidate-portal.example wala portal fake tha. Tumhare password se scammers ne tumhara mailbox le liya aur tumhare contacts ko messages bheje. (Koi password na maanga gaya, na store hua: yeh simulation hai.)",
       },
+      cascade: [
+        { text: "New sign-in to your email from an unknown device." },
+        { text: "Your password was changed." },
+        { text: "Your recovery email was changed." },
+        { text: "14 emails were sent from your account to your contacts." },
+      ],
       rewindToNodeId: "gmail-login",
     },
     safe: {
