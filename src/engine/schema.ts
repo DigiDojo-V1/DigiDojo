@@ -486,7 +486,11 @@ export const CascadeItemSchema = z.strictObject({
   /** The alert text, e.g. "A/c XX4821 debited ₹5,000 to KYCVERIFY SERVICES". Fictional banks only. */
   text: LocalizedTextSchema,
   /** Rupees debited (positive). A credit that came back earlier, like a bait payout, is negative. */
-  amount: z.number().int().refine((n) => n !== 0, "amount can't be 0").optional(),
+  amount: z
+    .number()
+    .int()
+    .refine((n) => n !== 0, "amount can't be 0")
+    .optional(),
 });
 export type CascadeItem = z.output<typeof CascadeItemSchema>;
 

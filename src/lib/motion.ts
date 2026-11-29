@@ -54,7 +54,7 @@ export function useSkippable(): {
   skipped: boolean;
   skip: () => void;
   bind: {
-    onPointerDown: () => void;
+    onClick: () => void;
     onKeyDown: (event: KeyboardEvent) => void;
     tabIndex: number;
   };
@@ -63,7 +63,8 @@ export function useSkippable(): {
   const skip = useCallback(() => setSkipped(true), []);
   const bind = useMemo(
     () => ({
-      onPointerDown: skip,
+      // A click, not pointerdown: the screen underneath must not receive the same tap.
+      onClick: skip,
       onKeyDown: (event: KeyboardEvent) => {
         if (!isSkipKey(event.key)) return;
         event.preventDefault();

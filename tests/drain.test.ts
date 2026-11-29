@@ -117,9 +117,11 @@ describe("drain helpers", () => {
   });
 
   it("rolls a balance down, or counts the loss up from zero", () => {
-    expect(drainRoll(outcome({ result: "loss", moneyDelta: -1000, balanceBefore: 4000 }))).toEqual(
-      { from: 4000, to: 3000, mode: "balance" },
-    );
+    expect(drainRoll(outcome({ result: "loss", moneyDelta: -1000, balanceBefore: 4000 }))).toEqual({
+      from: 4000,
+      to: 3000,
+      mode: "balance",
+    });
     expect(drainRoll(outcome({ result: "loss", moneyDelta: -1000 }))).toEqual({
       from: 0,
       to: 1000,

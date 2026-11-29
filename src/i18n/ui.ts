@@ -616,6 +616,36 @@ const en = {
   "outcome.missed-opportunity": "Missed opportunity",
   "outcome.rewind": "Rewind to where you could have stopped",
   "outcome.seeDebrief": "See debrief",
+  "outcome.nothingLost": "₹0 lost",
+  "outcome.missedLine":
+    "Nothing was stolen, but this one was real. The skill is checking first, not saying no to everything.",
+
+  // Money drain (before the outcome card)
+  "drain.paymentSuccessful": "Payment successful",
+  "drain.bankAlert": "Bank alert",
+  "drain.securityAlert": "Security alert",
+  "drain.now": "now",
+  "drain.debitFallback": (amount: string) => `Your A/c XX4821 is debited by ${amount}.`,
+  "drain.debited": "Debited from your account",
+  "drain.balance": "Available balance",
+  "drain.lost": "Lost",
+  "drain.accessLost": "Access lost",
+  "drain.skip": "Tap to skip",
+  "drain.summaryMoney": (amount: string) => `${amount} left your account.`,
+  "drain.summaryAccess": "Security alerts are arriving on your phone.",
+
+  // First-Hour card (on loss, partial-loss and compromised outcomes)
+  "firstHour.title": "Do this in the first hour",
+  "firstHour.call": "Call 1930 now",
+  "firstHour.callDetail": "Any time, day or night. Don't wait for banking hours.",
+  "firstHour.file": "File at cybercrime.gov.in",
+  "firstHour.fileDetail": "Note down the acknowledgement number.",
+  "firstHour.bank": "Tell your bank or UPI app separately",
+  "firstHour.bankDetail": "Block the card or UPI.",
+  "firstHour.keep": "Keep screenshots and transaction IDs",
+  "firstHour.keepDetail": "Don't delete the chat, even if it hurts to look at.",
+  "firstHour.note":
+    "A freeze is not a refund. Money moves through three or four accounts within minutes, so report in the first hour, but reporting late still helps.",
 
   // Debrief
   "debrief.eyebrow": "Debrief",
