@@ -10,8 +10,8 @@ import { create } from "zustand";
 /** Where the voice server listens. Override with NEXT_PUBLIC_VOICE_SERVER_URL. */
 export const VOICE_SERVER_URL = process.env.NEXT_PUBLIC_VOICE_SERVER_URL ?? "http://localhost:8765";
 
-/** A clone takes 10 to 40 s on a recent Mac. Give up after this and use the recorded file. */
-const CLONE_TIMEOUT_MS = 120_000;
+/** A clone takes 10 to 40 s on a recent Mac and longer on a small laptop GPU. Give up after this. */
+const CLONE_TIMEOUT_MS = 240_000;
 
 export type LiveVoiceStatus = "idle" | "cloning" | "ready" | "failed";
 
