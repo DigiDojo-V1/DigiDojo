@@ -1077,5 +1077,6 @@ export const kycCall = defineScenario({
         "Yeh script technology pe nahi, psychology pe chalti hai: authority (bank ka “department”), urgency (do ghante), isolation (disconnect mat karo, confidential rakho) aur escalation (naam confirm karo → PAN → ₹10 fee → OTP). Har haan agli haan ko aasaan banati hai, isliye rukne ka sabse safe waqt pehla hi hai.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "I'll call my bank myself, on the number on my card." },
   },
 });

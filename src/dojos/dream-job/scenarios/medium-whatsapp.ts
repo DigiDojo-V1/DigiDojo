@@ -299,5 +299,6 @@ export const mediumWhatsapp = defineScenario({
         "Pehla message jaan-boojh ke normal dikhne ke liye likha gaya tha. Scam baad mein dikhta hai: recruiter proper interview se bachta hai, baat WhatsApp pe le jaata hai aur “refundable” laptop deposit maangta hai. Chamakta email sender ko genuine nahi banata: poore From aur Reply-To fields dekhne ke liye sender ke naam pe tap karo, offer letter kholke terms padho, aur send karne se pehle reply screen pe To field check karo.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "I don't pay deposits for jobs. I'll check this with the company directly." },
   },
 });

@@ -202,17 +202,25 @@ interface ProgressState {
   tutorialSeen: boolean;
   /** The player's language. Read it with `useLocale()` from `@/i18n/hooks`, not directly. */
   locale: Locale;
+  /** The player's own exit line per scenario (`dojoId/scenarioId`), saved from the debrief. */
+  exitLines: Record<string, string>;
   markComplete: (key: string) => void;
+  setExitLine: (key: string, line: string) => void;
   markTutorialSeen: () => void;
   resetProgress: () => void;
   setLocale: (locale: Locale) => void;
 }
+
+/** The longest exit line the debrief saves. */
+export const EXIT_LINE_MAX = 280;
 
 /** What we accept back from localStorage. Anything malformed falls back to the default. */
 const PersistedProgressSchema = z.object({
   completed: z.record(z.string(), z.literal(true)).catch({}),
   locale: z.enum(LOCALES).catch(DEFAULT_LOCALE),
   tutorialSeen: z.boolean().catch(false),
+  // Saves from before exit lines existed have none.
+  exitLines: z.record(z.string(), z.string().max(EXIT_LINE_MAX)).catch({}),
 });
 
 const noopStorage: StateStorage = {
@@ -227,7 +235,10 @@ export const useProgressStore = create<ProgressState>()(
       completed: {},
       tutorialSeen: false,
       locale: DEFAULT_LOCALE,
+      exitLines: {},
       markComplete: (key) => set((s) => ({ completed: { ...s.completed, [key]: true } })),
+      setExitLine: (key, line) =>
+        set((s) => ({ exitLines: { ...s.exitLines, [key]: line.slice(0, EXIT_LINE_MAX) } })),
       markTutorialSeen: () => set({ tutorialSeen: true }),
       resetProgress: () => set({ completed: {} }),
       setLocale: (locale) => set({ locale }),
@@ -242,8 +253,9 @@ export const useProgressStore = create<ProgressState>()(
         completed: s.completed,
         locale: s.locale,
         tutorialSeen: s.tutorialSeen,
+        exitLines: s.exitLines,
       }),
-      // Older version 1 saves had no locale or tutorialSeen; the schema fills them in.
+      // Older version 1 saves had no locale, tutorialSeen or exitLines; the schema fills them in.
       merge: (persisted, current) => {
         const parsed = PersistedProgressSchema.safeParse(persisted);
         return parsed.success ? { ...current, ...parsed.data } : current;

@@ -178,5 +178,6 @@ export const hardDates = defineScenario({
         "Bharosemand message aur chamakti profile bhi jhoothi ho sakti hai: profile aur company ki apni jaankari mein dates milao. Yeh scam kabhi paise nahi maangta. Yeh tumhari identity aur banking jaankari lena chahta hai aur tumse ek app install karwana chahta hai. Poora sender address, link ka asli destination aur attachment ka poora filename check karo, aur offer letter ke bhes mein aayi APK kabhi install mat karo.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "I'll check this role on the company's own site before I share anything." },
   },
 });

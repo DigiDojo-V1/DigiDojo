@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { currentNodeId, useProgressStore, useRunStore } from "@/engine/store";
+import { currentNodeId, EXIT_LINE_MAX, useProgressStore, useRunStore } from "@/engine/store";
 import { makeFlag, richScenario, validScenario } from "./fixtures";
 
 const run = () => useRunStore.getState();
@@ -125,5 +125,25 @@ describe("progress store", () => {
     useProgressStore.getState().markTutorialSeen();
     useProgressStore.getState().resetProgress();
     expect(useProgressStore.getState().tutorialSeen).toBe(true);
+  });
+
+  it("saves an exit line per scenario, trimmed to the limit", () => {
+    useProgressStore.getState().setExitLine("easy-money/task-scam", "Not interested.");
+    useProgressStore.getState().setExitLine("authority/kyc-call", "x".repeat(EXIT_LINE_MAX + 50));
+    const lines = useProgressStore.getState().exitLines;
+    expect(lines["easy-money/task-scam"]).toBe("Not interested.");
+    expect(lines["authority/kyc-call"]).toHaveLength(EXIT_LINE_MAX);
+  });
+
+  it("loads old saves with no exit lines, and drops malformed ones", () => {
+    const merge = useProgressStore.persist.getOptions().merge!;
+    const current = useProgressStore.getState();
+    const old = merge({ completed: { "easy-money/task-scam": true } }, current);
+    expect(old.exitLines).toEqual({});
+    expect(old.completed).toEqual({ "easy-money/task-scam": true });
+    const bad = merge({ completed: {}, exitLines: { a: 42 } }, current);
+    expect(bad.exitLines).toEqual({});
+    const good = merge({ completed: {}, exitLines: { a: "No thanks." } }, current);
+    expect(good.exitLines).toEqual({ a: "No thanks." });
   });
 });

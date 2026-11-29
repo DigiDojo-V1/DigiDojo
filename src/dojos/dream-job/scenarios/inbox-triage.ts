@@ -121,5 +121,6 @@ export const inboxTriage = defineScenario({
         "Decide karne se pehle sender, Reply-To aur attachments check karo. Jab kisi bhi taraf ka saboot na ho, toh khud dhoondhe gaye official channel se verify karna hi sahi jawab hai.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "I'll check this on the company's own website before I reply." },
   },
 });

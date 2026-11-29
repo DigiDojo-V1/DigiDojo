@@ -176,5 +176,6 @@ export const easyTooGood = defineScenario({
         "Bina maange offer, turant selection, bahut zyada pay, gol-mol kaam aur payment ki deadline, yeh alag-alag chhoti baatein nahi hain; saath mein yeh ek pakka scam pattern hain. Vacancy ko company ki us website se verify karo jo tumne khud dhoondhi ho.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "I don't pay for jobs. I'll apply through your careers site." },
   },
 });

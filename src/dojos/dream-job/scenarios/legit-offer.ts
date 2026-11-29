@@ -91,5 +91,12 @@ export const legitOffer = defineScenario({
         "Sender aur Reply-To dono official company domain use karte hain. Email do interview rounds ke baad aaya, jinke naam pata the, aur jis role ki baat hui thi usi se match karta hai. Usmein reporting manager ka naam, role reference, stipend, duration aur start date hai. Acceptance portal official careers host pe hai, aur koi fee nahi maangi gayi.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "Thank you! I'll accept through the careers portal." },
+    greenFlags: [
+      { en: "The sender and Reply-To both use the official company domain." },
+      { en: "It follows two interviews you actually had, for the same role." },
+      { en: "A named manager, stipend, dates and a role reference." },
+      { en: "No fee, and the portal is on the official careers site." },
+    ],
   },
 });

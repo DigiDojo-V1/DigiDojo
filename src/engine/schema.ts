@@ -565,6 +565,13 @@ const ScenarioShape = z.strictObject({
     /** A short paragraph under the rule, explaining the pattern. */
     summary: LocalizedTextSchema.optional(),
     realWorldAction: LocalizedTextSchema,
+    /**
+     * A ready-made line for getting out, that a 19-year-old would really send or say ("I don't
+     * pay to work. Not interested."). The player can edit and save it in the debrief.
+     */
+    exitLine: LocalizedTextSchema.optional(),
+    /** Legit scenarios only: 2 to 4 reasons it was safe (a known number, no money asked for…). */
+    greenFlags: z.array(LocalizedTextSchema).min(2).max(4).optional(),
   }),
 });
 
@@ -581,6 +588,10 @@ function checkScenarioGraph(s: ScenarioData, ctx: z.RefinementCtx): void {
 
   if (!nodeIds.has(s.startNodeId)) {
     issue(["startNodeId"], `startNodeId "${s.startNodeId}" is not a node`);
+  }
+
+  if (s.debrief.greenFlags !== undefined && !s.legit) {
+    issue(["debrief", "greenFlags"], "greenFlags are for legit scenarios only");
   }
 
   for (const [nodeId, node] of Object.entries(s.nodes)) {

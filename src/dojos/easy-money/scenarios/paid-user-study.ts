@@ -97,5 +97,12 @@ export const paidUserStudy = defineScenario({
       hinglish:
         "Pakka nahi pata offer asli hai ya nahi? Company ki website khud dhoondo aur wahin se contact karo. Agar kisi ko paise de chuke ho, toh 1930 pe call karo aur cybercrime.gov.in pe report karo.",
     },
+    exitLine: { en: "Thanks! I'll book a slot through your research page." },
+    greenFlags: [
+      { en: "You signed up for the panel yourself, at the fest." },
+      { en: "The email came from the same domain as their own research page." },
+      { en: "No fee, no bank login, no app: the money only flows to you." },
+      { en: "₹500 fits a one-off 30-minute call." },
+    ],
   },
 });

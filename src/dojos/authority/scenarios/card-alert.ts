@@ -376,5 +376,12 @@ export const cardAlert = defineScenario({
         "Sab kuch reject karna safe rehna nahi hai. Asli skill hai verify karna: card ke peeche wala number hamesha asli bank tak pahunchata hai, chahe pehle call kisi ne bhi kiya ho.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "Thanks. I'll hang up and call the number on the back of my card." },
+    greenFlags: [
+      { en: "The caller said up front they'd never ask for your PIN, OTP or CVV." },
+      { en: "They only needed a yes or no about a payment you didn't make." },
+      { en: "No money, no code, no app: nothing secret was asked for." },
+      { en: "They were happy for you to hang up and call the number on your card." },
+    ],
   },
 });

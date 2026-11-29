@@ -98,5 +98,6 @@ export const loginBonus = defineScenario({
         "Link ka asli destination check karo: link pe jaani-pehchaani company ka naam dikh sakta hai par woh kahin aur le ja sakta hai. Official careers host careers.nexora.example hai; nexora.example.candidate-portal.example ek alag site hai.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "I don't sign in from email links. I'll go to the careers site myself." },
   },
 });
