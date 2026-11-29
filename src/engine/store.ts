@@ -11,7 +11,8 @@ import type { Choice, LocalizedText, Scenario, Tactic, TriageLabel } from "./sch
 /* Current run (in memory only)                                        */
 /* ------------------------------------------------------------------ */
 
-export type RunPhase = "tutorial" | "primer" | "playing" | "debrief";
+/** `voice`: recording the player's voice for a scenario with `voiceClone`, after the primer. */
+export type RunPhase = "tutorial" | "primer" | "voice" | "playing" | "debrief";
 
 /** One node on the path the player has taken, with the reply they chose there. */
 export interface TrailStep {
@@ -47,6 +48,10 @@ interface RunActions {
   /** Open "How to play" again from the primer. */
   openTutorial: () => void;
   beginSimulation: () => void;
+  /** From the primer to the voice record step. */
+  openVoiceSetup: () => void;
+  /** Back from the voice record step to the primer. */
+  backToPrimer: () => void;
   /** Record flaggable items as seen: a message appeared, a panel opened, the sender was tapped. */
   reveal: (ids: readonly string[]) => void;
   /** Same as `reveal([id])`. */
@@ -119,6 +124,10 @@ export const useRunStore = create<RunState & RunActions>()((set) => ({
   openTutorial: () => set((s) => (s.phase === "primer" ? { phase: "tutorial" } : s)),
 
   beginSimulation: () => set({ phase: "playing" }),
+
+  openVoiceSetup: () => set((s) => (s.phase === "primer" ? { phase: "voice" } : s)),
+
+  backToPrimer: () => set((s) => (s.phase === "voice" ? { phase: "primer" } : s)),
 
   reveal: (ids) =>
     set((s) => {

@@ -21,6 +21,18 @@
 **Your situation:** It's Saturday evening. Your friend Arjun was at Rohan's party last night. A number you don't know messages you on WhatsApp.
 **Ask yourself:** How do I know who is really on the other end? · Can I reach this person some other way before I pay? · Whose name is on the account I'm paying?
 
+## Your voice (record step)
+
+After the primer the player reads this aloud (15 to 20 s), and the voice notes marked _clone_
+below play in their own voice, cloned locally (`npm run voice-server`; see
+scripts/voice-clone/README.md). Gender-neutral Hindi so it fits any player. Skippable; without
+the server the stock voices play.
+
+**Script:** हाय, कैसे हो? आज कॉलेज में बहुत लंबा दिन था। पहले दो लेक्चर, फिर लैब, और कैंटीन में इतनी भीड़ थी कि खाना भी ठंडा मिला। शाम को थोड़ा क्रिकेट खेलने का प्लान है, फिर घर जाकर आराम। कल मिलते हैं, ठीक है?
+
+- _clone_ of `ask-voice`: भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। भर्ती करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस मिल जाएँगे, पक्का।
+- _clone_ of `ct-voice`: भाई, मैं ही हूँ ना, मेरी आवाज़ तो पहचान। बस अभी भेज दे, बाकी सब बाद में।
+
 ## Red flags
 
 | Flag id             | What the player should notice                         | Tactic        | Why it's a red flag                                               |
