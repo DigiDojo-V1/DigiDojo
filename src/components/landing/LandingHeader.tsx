@@ -51,6 +51,9 @@ export function LandingHeader() {
   }, [open, engine]);
 
   const go = (z: number) => {
+    // Unlock before scrolling: unlocking restarts the smooth scroller, which cancels any scroll
+    // already under way, so doing it after (when `open` turns false) would undo the jump.
+    engine.lock(false);
     setOpen(false);
     engine.scrollToZ(z);
     if (engine.isStatic) {
