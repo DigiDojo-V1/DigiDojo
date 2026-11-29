@@ -58,3 +58,12 @@ next-env.d.ts
 /scripts/voice-clone/out/
 /scripts/voice-clone/.venvs/
 /scripts/voice-clone/**/__pycache__/
+# belt and braces: no audio anywhere in the lab, wherever it lands
+/scripts/voice-clone/**/*.mp3
+/scripts/voice-clone/**/*.m4a
+/scripts/voice-clone/**/*.wav
+/scripts/voice-clone/**/*.aac
+/scripts/voice-clone/**/*.ogg
+/scripts/voice-clone/**/*.opus
+/scripts/voice-clone/**/*.flac
+/scripts/voice-clone/**/*.webm
