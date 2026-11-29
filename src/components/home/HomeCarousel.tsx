@@ -384,7 +384,7 @@ function CarouselControls({
             onClick={() => goTo(i)}
             aria-label={t("home.goTo")(text(dojo.name))}
             aria-current={i === active ? "true" : undefined}
-            className="flex size-6 items-center justify-center"
+            className="flex h-10 w-7 items-center justify-center sm:size-6"
           >
             <span
               aria-hidden

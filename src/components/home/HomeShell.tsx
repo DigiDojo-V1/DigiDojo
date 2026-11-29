@@ -53,7 +53,7 @@ function HomeHeader() {
     <header className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-4 py-4 md:px-6 lg:px-8">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-5">
         <h1 className={`${DISPLAY} text-xl leading-none tracking-[0.06em]`}>
-          <Link href="/" data-entrance-wordmark>
+          <Link href="/" data-entrance-wordmark className="tap-target">
             {t("home.title")}
           </Link>
         </h1>

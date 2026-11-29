@@ -71,7 +71,7 @@ function Player({ userPausedRef }: { userPausedRef: PausedRef }) {
           type="button"
           onClick={toggle}
           aria-label={playing ? t("landing.app.pause") : t("landing.app.play")}
-          className="-m-1.5 grid size-6 place-items-center rounded transition hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+          className="tap-target -m-1.5 grid size-6 place-items-center rounded transition hover:text-white focus-visible:outline-2 focus-visible:outline-white"
         >
           {playing ? (
             <Pause className="size-3 fill-current" aria-hidden />

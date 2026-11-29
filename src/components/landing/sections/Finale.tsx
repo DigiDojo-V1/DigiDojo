@@ -189,7 +189,7 @@ function SourcesPanel({ open, onClose }: { open: boolean; onClose: () => void })
             <button
               type="button"
               onClick={onClose}
-              className={`${MONO} flex items-center gap-2`}
+              className={`${MONO} tap-target flex items-center gap-2`}
               autoFocus
             >
               {t("landing.menu.close")}
@@ -260,7 +260,7 @@ export function Finale() {
             <button
               type="button"
               onClick={copy}
-              className={`${MONO} inline-flex items-center gap-1.5 rounded-full border border-current/50 px-3 py-1.5 text-[8px] transition hover:border-current`}
+              className={`${MONO} tap-target inline-flex items-center gap-1.5 rounded-full border border-current/50 px-3 py-1.5 text-[8px] transition hover:border-current`}
             >
               {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
               {copied ? t("landing.finale.copied") : t("landing.finale.copy")}
@@ -270,7 +270,7 @@ export function Finale() {
             href="https://cybercrime.gov.in"
             target="_blank"
             rel="noreferrer"
-            className="text-[12px] underline-offset-2 opacity-60 hover:underline"
+            className="tap-target text-[12px] underline-offset-2 opacity-60 hover:underline"
           >
             {t("landing.finale.report")}
           </a>
@@ -292,11 +292,13 @@ export function Finale() {
           <button
             type="button"
             onClick={() => setSourcesOpen(true)}
-            className="uppercase hover:opacity-100"
+            className="tap-target uppercase hover:opacity-100"
           >
             {t("landing.footer.sources")}
           </button>
-          <EntranceLink className="hover:opacity-100">{t("landing.footer.openApp")}</EntranceLink>
+          <EntranceLink className="tap-target hover:opacity-100">
+            {t("landing.footer.openApp")}
+          </EntranceLink>
           <span>{t("landing.footer.simulation")}</span>
           <span>{t("landing.footer.copyright")}</span>
         </nav>

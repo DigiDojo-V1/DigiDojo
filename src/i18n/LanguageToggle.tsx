@@ -35,7 +35,7 @@ export function LanguageToggle({ className }: { className?: string }) {
             aria-pressed={active}
             onClick={() => setLocale(option.locale)}
             className={cn(
-              "rounded-full px-2.5 py-1 leading-none transition-colors",
+              "tap-target rounded-full px-2.5 py-1 leading-none transition-colors",
               active
                 ? "bg-white text-neutral-900 shadow-sm"
                 : "text-neutral-500 hover:text-neutral-800",

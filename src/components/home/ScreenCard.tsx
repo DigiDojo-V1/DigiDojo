@@ -45,7 +45,7 @@ export function CardBack({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className={`${MONO} -ml-2 flex h-8 items-center gap-1 self-start rounded-full pr-3 pl-1 text-black/55 transition hover:bg-black/5 hover:text-black/80`}
+      className={`${MONO} tap-target -ml-2 flex h-8 items-center gap-1 self-start rounded-full pr-3 pl-1 text-black/55 transition hover:bg-black/5 hover:text-black/80`}
     >
       <ChevronLeft aria-hidden className="size-4" />
       {label}
