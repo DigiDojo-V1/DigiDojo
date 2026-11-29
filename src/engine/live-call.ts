@@ -323,9 +323,18 @@ const SPOKEN_LANGUAGE: Record<Locale, string> = {
 /**
  * Native-audio voices drift between accents when a call mixes languages. One fixed accent for
  * the whole call, whatever language the words are in, keeps the caller sounding like one person.
+ * Genuine callers sound like an educated professional; scam callers like a scam call centre.
  */
 export const ACCENT_RULE =
   "speak with one steady, natural Indian accent from your first word to your last, like an educated person from Delhi. Keep the same accent, pitch, pace and personality all through the call. When you switch between English and Hindi, only the words change, never the voice: English words keep the same Indian-English accent and Hindi words sound natural. Never use an American, British or any other accent, and never copy the person's accent or voice.";
+
+export const SCAM_ACCENT_RULE =
+  "speak with one thick, unmistakable Indian scam-call-centre accent from your first word to your last, like a fast-talking telecaller reading from a script in a back-office in Noida or Jamtara. Hard, retroflex t and d; v and w sound the same ('wery', 'werification'); a strong rolled r; a sing-song rise and fall with stress on unexpected syllables; words run together fast, then slow down to repeat key words. Lean on call-centre English: 'sir', 'madam', 'kindly', 'actually', 'basically', 'please do the needful', 'one minute only', 'it is mandatory itself'. Keep this exact same accent, pitch, pace and personality all through the call, even when you get firm or angry, and never let it soften into a neutral or polished accent. When you switch between English and Hindi, only the words change, never the voice: English words keep the same heavy call-centre accent and Hindi words sound natural. Never use an American, British or any other accent, and never copy the person's accent or voice.";
+
+/** The accent rule for this call's caller. */
+export function accentRule(scenario: Scenario): string {
+  return scenario.legit ? ACCENT_RULE : SCAM_ACCENT_RULE;
+}
 
 /** Terms the speech-to-text often mishears on these calls. */
 const BASE_VOCABULARY = [
@@ -399,7 +408,7 @@ ${events === "" ? "" : `\nTHINGS YOU CAN MAKE HAPPEN ON THEIR PHONE\nCall ${TRIG
 HOW YOU SPEAK
 - Language: ${SPOKEN_LANGUAGE[locale]}
 - Only ever speak English, Hindi or a mix of the two. Never switch to any other language, even if the person uses one: answer in simple English then.
-- Accent: ${ACCENT_RULE}
+- Accent: ${accentRule(scenario)}
 - Like a real phone call: short turns of one to three sentences, then let them talk. Never monologue.
 - React to what they actually say. If they ask a question, answer it in character.
 - Never use stage directions, sound effects, or narration. Only say what ${callerName} would say.

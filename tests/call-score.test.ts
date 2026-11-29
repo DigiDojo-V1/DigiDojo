@@ -4,6 +4,7 @@ import { kycCall } from "@/dojos/authority/scenarios/kyc-call";
 import { capParts, fallbackReport, scoreConversation, sumParts } from "@/engine/call-score";
 import {
   ACCENT_RULE,
+  SCAM_ACCENT_RULE,
   agentInstructions,
   CallReportSchema,
   liveCallNode,
@@ -187,11 +188,19 @@ describe("reporting the caller", () => {
 });
 
 describe("the caller keeps one accent", () => {
-  it("tells the voice to hold one Indian accent whatever the language", () => {
+  it("gives a scam caller one call-centre accent whatever the language", () => {
     for (const locale of ["en", "hinglish"] as const) {
-      expect(agentInstructions(kycCall, kycNode, locale)).toContain(ACCENT_RULE);
+      const instructions = agentInstructions(kycCall, kycNode, locale);
+      expect(instructions).toContain(SCAM_ACCENT_RULE);
+      expect(instructions).not.toContain(ACCENT_RULE);
     }
-    expect(ACCENT_RULE).toContain("only the words change, never the voice");
+    for (const rule of [ACCENT_RULE, SCAM_ACCENT_RULE]) {
+      expect(rule).toContain("only the words change, never the voice");
+    }
+  });
+
+  it("keeps a genuine caller on the neutral accent", () => {
+    expect(agentInstructions({ ...kycCall, legit: true }, kycNode, "en")).toContain(ACCENT_RULE);
   });
 
   it("runs the voice a little cooler than the default", () => {
