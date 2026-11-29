@@ -19,17 +19,53 @@ interface Recording {
   stop(keep: boolean): Promise<Blob | null>;
 }
 
+const AUDIO: MediaTrackConstraints = {
+  channelCount: 1,
+  echoCancellation: true,
+  noiseSuppression: true,
+};
+
+/** Phone-as-webcam apps add mics that record silence when no phone is connected. */
+const VIRTUAL_MIC = /iriun|camo|droidcam|epoccam|virtual|obs|voicemeeter/i;
+
+/**
+ * If the browser picked a virtual mic and a real one exists, switch to the real one.
+ * Device names are only readable once the player has allowed the mic.
+ */
+async function preferRealMic(stream: MediaStream): Promise<MediaStream> {
+  const label = stream.getAudioTracks()[0]?.label ?? "";
+  if (!VIRTUAL_MIC.test(label)) return stream;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const real = devices.find(
+      (d) =>
+        d.kind === "audioinput" &&
+        d.deviceId !== "default" &&
+        d.deviceId !== "communications" &&
+        d.label !== "" &&
+        !VIRTUAL_MIC.test(d.label),
+    );
+    if (real === undefined) return stream;
+    const better = await navigator.mediaDevices.getUserMedia({
+      audio: { ...AUDIO, deviceId: { exact: real.deviceId } },
+    });
+    stream.getTracks().forEach((track) => track.stop());
+    return better;
+  } catch {
+    return stream;
+  }
+}
+
 /** Opens the mic. Audio is only kept in memory, and only when the caller asks for it. */
 async function record(): Promise<Recording> {
   let stream: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-    });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO });
   } catch (error) {
     const denied = error instanceof DOMException && error.name === "NotAllowedError";
     throw new Error(denied ? "denied" : "unavailable");
   }
+  stream = await preferRealMic(stream);
   const ctx = new AudioContext();
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 512;
