@@ -24,7 +24,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0a0a0a",
+  // The phone browser bar takes the app's paper colour, so it runs into the page instead of a black band.
+  themeColor: "#e8e4de",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
