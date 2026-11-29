@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronLeft } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { BIG_CARD, CARD_PAD } from "@/components/home/HomeShell";
@@ -37,6 +38,7 @@ export interface DojoViewProps {
 export function DojoView({ order, name, tagline, takeaways, scenarios }: DojoViewProps) {
   const t = useT();
   const text = useText();
+  const reduced = useReducedMotion() === true;
 
   return (
     <section className={cn(BIG_CARD, "flex flex-1 flex-col overflow-hidden")}>
@@ -86,9 +88,30 @@ export function DojoView({ order, name, tagline, takeaways, scenarios }: DojoVie
           )}
         >
           {scenarios.map((scenario, i) => (
-            <li key={scenario.key} className="flex">
-              <ScenarioCard scenario={scenario} index={i} />
-            </li>
+            // The cards spring up one after another when the page opens, with a gentle settle.
+            <motion.li
+              key={scenario.key}
+              className="flex"
+              initial={reduced ? false : { opacity: 0, y: 32, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{
+                type: "spring",
+                visualDuration: 0.8,
+                bounce: 0.2,
+                delay: 0.15 + i * 0.1,
+                opacity: { duration: 0.6, ease: "easeOut", delay: 0.15 + i * 0.1 },
+              }}
+            >
+              {/* Its own element, so hovering never waits on the entrance delay. */}
+              <motion.div
+                className="flex w-full"
+                whileHover={reduced ? undefined : { y: -5, scale: 1.01 }}
+                whileTap={reduced ? undefined : { scale: 0.985 }}
+                transition={{ type: "spring", visualDuration: 0.4, bounce: 0.25 }}
+              >
+                <ScenarioCard scenario={scenario} index={i} />
+              </motion.div>
+            </motion.li>
           ))}
         </ol>
       )}
@@ -124,7 +147,7 @@ function ScenarioCard({ scenario, index }: { scenario: DojoViewScenario; index: 
     <Link
       href={scenario.href}
       className={cn(
-        "group w-full rounded-[22px] bg-white/60 p-4 ring-1 ring-black/10 transition hover:bg-white/80 hover:ring-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/40 active:scale-[0.99] sm:flex sm:min-h-[clamp(380px,55dvh,520px)] sm:flex-col sm:p-5",
+        "group w-full rounded-[22px] bg-white/60 p-4 ring-1 ring-black/10 transition-[background-color,box-shadow] duration-500 ease-out hover:bg-white/80 hover:shadow-[0_16px_32px_-22px_rgba(0,0,0,0.3)] hover:ring-black/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/40 sm:flex sm:min-h-[clamp(380px,55dvh,520px)] sm:flex-col sm:p-5",
         hasImage
           ? "grid grid-cols-[88px_1fr] items-start gap-x-4 sm:items-stretch"
           : "flex flex-col",
@@ -152,13 +175,13 @@ function ScenarioCard({ scenario, index }: { scenario: DojoViewScenario; index: 
         )}
       >
         {scenario.image !== undefined && (
-          <div className="relative aspect-square w-full sm:my-4">
+          <div className="relative aspect-square w-full overflow-hidden rounded-xl ring-1 ring-black/5 sm:my-4 sm:rounded-2xl">
             <Image
               src={scenario.image}
               alt=""
               fill
               sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 88px"
-              className="rounded-xl object-cover ring-1 ring-black/5 sm:rounded-2xl"
+              className="object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.03]"
             />
           </div>
         )}
