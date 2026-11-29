@@ -1,0 +1,4 @@
+# ElevenLabs engine venv: plain HTTP, no SDK.
+requests
+soundfile
+numpy

@@ -12,7 +12,17 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "error",
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "src/components/ui/**"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "src/components/ui/**",
+    // voice-clone lab: Python venvs, private recordings and generated clips
+    "scripts/voice-clone/.venvs/**",
+    "scripts/voice-clone/recordings/**",
+    "scripts/voice-clone/out/**",
+  ]),
 ]);
 
 export default eslintConfig;

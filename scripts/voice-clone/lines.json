@@ -1,0 +1,31 @@
+{
+  "lines": [
+    {
+      "id": "scam-en",
+      "lang": "en",
+      "text": "Bhai, listen, it's me. My phone fell in the pool at Rohan's party, this is my cousin's number. I'm at the hospital with Papa, they need a five thousand rupee deposit right now. Please send it fast, I'll return it tonight, pakka."
+    },
+    {
+      "id": "scam-hi-deva",
+      "lang": "hi",
+      "text": "भाई सुन, मैं बोल रहा हूँ। रोहन की पार्टी में मेरा फ़ोन पूल में गिर गया, ये मेरे कज़िन का नंबर है। मैं पापा के साथ हॉस्पिटल में हूँ, अभी पाँच हज़ार का डिपॉज़िट चाहिए। प्लीज़ जल्दी भेज दे, आज रात लौटा दूँगा, पक्का।"
+    },
+    {
+      "id": "scam-hi-roman",
+      "lang": "hi",
+      "script": "latin",
+      "scoreAgainst": "scam-hi-deva",
+      "text": "Bhai sun, main bol raha hoon. Rohan ki party mein mera phone pool mein gir gaya, yeh mere cousin ka number hai. Main Papa ke saath hospital mein hoon, abhi paanch hazaar ka deposit chahiye. Please jaldi bhej de, aaj raat lauta doonga, pakka."
+    },
+    {
+      "id": "short-hi",
+      "lang": "hi",
+      "text": "भाई, जल्दी कॉल कर, बहुत ज़रूरी है।"
+    },
+    {
+      "id": "short-en",
+      "lang": "en",
+      "text": "Bro, call me back fast, it's really urgent."
+    }
+  ]
+}

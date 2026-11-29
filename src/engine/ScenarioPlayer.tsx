@@ -42,6 +42,8 @@ import { ScenarioIntro } from "./ScenarioIntro";
 import { currentNodeId, useProgressStore, useRunStore } from "./store";
 import { channelTransition, priorTranscript, toBubble } from "./transcript";
 import { voiceNoteSrc } from "./voice";
+import { clonedClipUrl, clonePending, hasClonedVoice, useClonedVoices } from "./voice-clone";
+import { VoiceCloneSetup } from "./VoiceCloneSetup";
 
 const DEFAULT_DELAY_MS = 800;
 
@@ -68,6 +70,8 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
   const start = useRunStore((s) => s.start);
   const reset = useRunStore((s) => s.reset);
   const beginSimulation = useRunStore((s) => s.beginSimulation);
+  const openVoiceSetup = useRunStore((s) => s.openVoiceSetup);
+  const backToPrimer = useRunStore((s) => s.backToPrimer);
   const finishTutorial = useRunStore((s) => s.finishTutorial);
   const openTutorial = useRunStore((s) => s.openTutorial);
   const markTutorialSeen = useProgressStore((s) => s.markTutorialSeen);
@@ -79,7 +83,11 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
   // Runs on the client only, after the saved progress has loaded.
   useEffect(() => {
     start(key, scenario, { tutorial: !useProgressStore.getState().tutorialSeen });
-    return () => reset();
+    return () => {
+      reset();
+      // The player's cloned voice never outlives the scenario.
+      useClonedVoices.getState().clear();
+    };
   }, [key, scenario, start, reset]);
 
   // Every screen opens at its top. Screens change on the same page, so the browser would keep the
@@ -116,8 +124,26 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
           title={scenario.title}
           primer={scenario.primer}
           backHref={backHref}
-          onStart={beginSimulation}
+          onStart={
+            // A replay keeps the voice recorded on the first run.
+            scenario.voiceClone !== undefined && !hasClonedVoice(key)
+              ? openVoiceSetup
+              : beginSimulation
+          }
           onHowToPlay={openTutorial}
+        />
+      </HomeShell>
+    );
+  }
+
+  if (phase === "voice" && scenario.voiceClone !== undefined) {
+    return (
+      <HomeShell>
+        <VoiceCloneSetup
+          scenarioKey={key}
+          scenario={{ ...scenario, voiceClone: scenario.voiceClone }}
+          onDone={beginSimulation}
+          onBack={backToPrimer}
         />
       </HomeShell>
     );
@@ -226,15 +252,20 @@ function ThreadView({
   const [revealed, setRevealed] = useState(0);
 
   const next = node.messages[revealed];
+  // The player's voice: cloned clips stand in for the stock recordings. A clip still being made
+  // holds its message back (the contact keeps "typing") rather than play the wrong voice.
+  const runKey = scenarioKey(scenario.dojoId, scenario.id);
+  const cloned = useClonedVoices();
+  const waitingForVoice = next !== undefined && clonePending(cloned, runKey, next.id);
   useEffect(() => {
-    if (next === undefined) return;
+    if (next === undefined || waitingForVoice) return;
     const delay = seenBefore.has(next.id) ? 0 : (next.delayMs ?? DEFAULT_DELAY_MS);
     const timer = setTimeout(() => {
       reveal(messageRevealIds(next));
       setRevealed((r) => r + 1);
     }, delay);
     return () => clearTimeout(timer);
-  }, [next, seenBefore, reveal]);
+  }, [next, seenBefore, reveal, waitingForVoice]);
 
   // Text is resolved on every render, so switching language mid-run just re-renders this screen.
   const prior = useMemo(() => priorTranscript(scenario, trail, locale), [scenario, trail, locale]);
@@ -247,11 +278,11 @@ function ThreadView({
               ...b,
               voiceNote: {
                 ...b.voiceNote,
-                src: voiceSrcFor(scenario, b.id, locale),
+                src: clonedClipUrl(cloned, runKey, b.id) ?? voiceSrcFor(scenario, b.id, locale),
               },
             },
       ),
-    [prior, node.messages, revealed, locale, scenario],
+    [prior, node.messages, revealed, locale, scenario, cloned, runKey],
   );
 
   const typing = next !== undefined && next.from === "them" && !seenBefore.has(next.id);

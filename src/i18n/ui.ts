@@ -261,6 +261,34 @@ const en = {
   "primer.step2": "Tap anything suspicious to flag it. Some messages are genuine.",
   "primer.step3": "Make your call, then see what you caught in the debrief.",
 
+  // Voice clone record step (before a scenario with voiceClone)
+  "clone.kicker": "Your voice",
+  "clone.title": "First, lend us your voice",
+  "clone.body":
+    "Scammers can copy a voice from a few seconds of audio. To show you how little it takes, we'll copy yours: in this story, the voice notes will speak in your voice.",
+  "clone.checking": "Getting ready…",
+  "clone.offline":
+    "Voice copying isn't running on this computer, so the voice notes use a stock voice.",
+  "clone.continue": "Continue",
+  "clone.readThis": "Read this aloud, at your normal pace",
+  "clone.record": "Start recording",
+  "clone.skip": "Skip, use a stock voice",
+  "clone.privacy":
+    "Your recording stays on this computer. It's used once to copy your voice, then deleted, and the copied voice notes are gone when you leave.",
+  "clone.recording": (s: number) => `Recording · ${s}s`,
+  "clone.hint.keepGoing": "Keep reading to the end.",
+  "clone.hint.canStop": "Tap Done when you finish. It stops by itself at 20 seconds.",
+  "clone.stop": "Done",
+  "clone.yourRecording": "Your recording",
+  "clone.use": "Use this recording",
+  "clone.again": "Record again",
+  "clone.processing": "Copying your voice…",
+  "clone.processingHint": "This runs on this computer and takes about 20 seconds.",
+  "clone.note.short": "That was a bit short. Read the whole passage, then tap Done.",
+  "clone.note.failed": "Copying your voice didn't work this time. Try again, or skip.",
+  "clone.note.denied":
+    "The microphone is blocked. Allow it from the browser's address bar and try again, or skip.",
+
   // How to play
   "howto.title": "How to play",
   "howto.skip": "Skip",
