@@ -1,0 +1,14 @@
+# Metrics venv (Python 3.11): prepare.py, transcribe.py, score.py.
+numpy
+soundfile
+soxr
+jiwer
+huggingface_hub
+torch
+torchaudio
+speechbrain==1.1.2
+# Whisper large-v3: MLX on Apple Silicon, faster-whisper (CUDA, CPU fallback) everywhere else.
+mlx-whisper; sys_platform == "darwin" and platform_machine == "arm64"
+faster-whisper; sys_platform != "darwin"
+nvidia-cublas-cu12; sys_platform != "darwin"
+nvidia-cudnn-cu12==9.*; sys_platform != "darwin"

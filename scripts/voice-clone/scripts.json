@@ -1,0 +1,21 @@
+{
+  "takes": {
+    "en-short": "Hey, it's me. I just got back home, the traffic was crazy today. Let's grab chai tomorrow evening, around six? Text me if you're free, okay?",
+    "en-extra": "Actually, wait, I forgot to tell you something. Remember that shop near the college gate? It's closed now, so we'll have to find a new place. Anyway, call me when you reach, and don't be late this time!",
+    "hi-short": "अरे भाई, मैं अभी घर पहुँचा हूँ, आज ट्रैफ़िक बहुत ख़राब था। कल शाम छह बजे चाय पीने चलें? फ़्री हो तो मुझे बता देना, ठीक है?",
+    "hi-extra": "अच्छा सुन, एक बात बताना भूल गया। कॉलेज गेट के पास वाली दुकान याद है? वो अब बंद हो गई है, तो हमें कोई नई जगह ढूँढनी पड़ेगी। ख़ैर, पहुँच के फ़ोन करना, और इस बार लेट मत होना!"
+  },
+  "recordings": {
+    "en-short": { "lang": "en", "kind": "short", "takes": ["en-short"] },
+    "en-full": { "lang": "en", "kind": "full", "takes": ["en-short", "en-extra"] },
+    "hi-short": { "lang": "hi", "kind": "short", "takes": ["hi-short"] },
+    "hi-full": { "lang": "hi", "kind": "full", "takes": ["hi-short", "hi-extra"] },
+    "hi-short-noisy": {
+      "lang": "hi",
+      "kind": "short",
+      "noisy": true,
+      "optional": true,
+      "takes": ["hi-short"]
+    }
+  }
+}
