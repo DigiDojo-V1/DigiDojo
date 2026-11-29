@@ -42,7 +42,7 @@ export function ScenarioIntro({
         <button
           type="button"
           onClick={onHowToPlay}
-          className={`${MONO} -mr-2 h-8 rounded-full px-3 text-black/55 transition hover:bg-black/5 hover:text-black/80`}
+          className={`${MONO} tap-target -mr-2 h-8 rounded-full px-3 text-black/55 transition hover:bg-black/5 hover:text-black/80`}
         >
           {t("primer.howToPlay")}
         </button>

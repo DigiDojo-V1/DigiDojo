@@ -40,7 +40,7 @@ export function LandingHeader() {
         <button
           type="button"
           onClick={() => go(SECTIONS[0].z)}
-          className={`${DISPLAY} pointer-events-auto text-lg leading-none tracking-[0.06em] uppercase`}
+          className={`${DISPLAY} pointer-events-auto tap-target text-lg leading-none tracking-[0.06em] uppercase`}
         >
           {t("landing.brand")}
         </button>
@@ -48,7 +48,7 @@ export function LandingHeader() {
           type="button"
           onClick={() => setOpen(true)}
           aria-expanded={open}
-          className={`${MONO} pointer-events-auto flex items-center gap-2.5`}
+          className={`${MONO} pointer-events-auto tap-target flex items-center gap-2.5`}
         >
           {t("landing.menu")}
           <span aria-hidden className="flex w-5 flex-col gap-[5px]">
@@ -75,7 +75,7 @@ export function LandingHeader() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className={`${MONO} flex items-center gap-2`}
+                className={`${MONO} tap-target flex items-center gap-2`}
                 autoFocus
               >
                 {t("landing.menu.close")}
