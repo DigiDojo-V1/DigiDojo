@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import { HomeShell } from "@/components/home/HomeShell";
@@ -77,6 +77,15 @@ export function ScenarioPlayer({ scenario, backHref, notesGraded }: ScenarioPlay
     start(key, scenario, { tutorial: !useProgressStore.getState().tutorialSeen });
     return () => reset();
   }, [key, scenario, start, reset]);
+
+  // Every screen opens at its top. Screens change on the same page, so the browser would keep the
+  // old scroll: on a short phone, tapping Start low on the intro opened the call scrolled past the
+  // caller, and See debrief opened the debrief halfway down. Before paint, and before the chat
+  // shells scroll their newest message into view (they do that in a later effect).
+  const screenKey = `${phase}-${trail.length}-${rewinds}`;
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screenKey]);
 
   if (activeKey !== key) return null;
 
