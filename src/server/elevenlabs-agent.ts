@@ -80,7 +80,7 @@ export function elevenLabsAgentConfig(
       },
       tts: {
         voice_id: settings.voiceId,
-        model_id: settings.ttsModel,
+        model_id: settings.ttsModel[locale],
         agent_output_audio_format: "pcm_24000",
       },
       asr: {

@@ -85,6 +85,13 @@ describe("ElevenLabs agent", () => {
     ).toBe("hi");
   });
 
+  it("speaks English with a v2 model (ElevenLabs refuses others) and Hinglish with a multilingual one", () => {
+    const tts = (locale: "en" | "hinglish") =>
+      elevenLabsAgentConfig(kycCall, node, locale, settings).conversation_config.tts.model_id;
+    expect(tts("en")).toMatch(/^eleven_(turbo|flash)_v2$/);
+    expect(tts("hinglish")).toBe("eleven_flash_v2_5");
+  });
+
   it("gets a new name whenever its config changes", () => {
     const en = elevenLabsAgentConfig(kycCall, node, "en", settings);
     const name = elevenLabsAgentName(kycCall, "kyc-call", "en", en);
