@@ -55,11 +55,13 @@ export const bhaiUrgent = defineScenario({
     ],
   },
   // The player reads this aloud before the chat; the voice notes then play in their own voice.
-  // Gender-neutral Hindi throughout, so the clone fits any player.
+  // Gender-neutral throughout, so the clone fits any player. Hindi for the live clone, English
+  // when PRETRAINED_AUDIO=on.
   voiceClone: {
-    lang: "hi",
-    script:
-      "हाय, कैसे हो? आज कॉलेज में बहुत लंबा दिन था। पहले दो लेक्चर, फिर लैब, और कैंटीन में इतनी भीड़ थी कि खाना भी ठंडा मिला। शाम को थोड़ा क्रिकेट खेलने का प्लान है, फिर घर जाकर आराम। कल मिलते हैं, ठीक है?",
+    script: {
+      hi: "हाय, कैसे हो? आज कॉलेज में बहुत लंबा दिन था। पहले दो लेक्चर, फिर लैब, और कैंटीन में इतनी भीड़ थी कि खाना भी ठंडा मिला। शाम को थोड़ा क्रिकेट खेलने का प्लान है, फिर घर जाकर आराम। कल मिलते हैं, ठीक है?",
+      en: "Hey, how are you? Today was such a long day at college. Honestly, I'm exhausted. Two lectures first, then lab, and the canteen was so packed that even the food was cold. I'm planning a bit of cricket this evening, then home to rest. See you tomorrow, okay?",
+    },
   },
   startNodeId: "new-number",
 
@@ -127,8 +129,10 @@ export const bhaiUrgent = defineScenario({
             durationSec: 16,
             voice: "male",
             mood: "urgent",
-            clone:
-              "भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। भर्ती करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस मिल जाएँगे, पक्का।",
+            clone: {
+              hi: "भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। भर्ती करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस मिल जाएँगे, पक्का।",
+              en: "Bhai listen, I'm at City Care hospital with Papa. They need a five thousand rupee deposit right now before they admit him, and my U P I is blocked on this new SIM. I'll return it tonight, pakka.",
+            },
           },
           segments: [
             { text: "Bhai listen, I'm at City Care hospital with Papa. " },
@@ -231,7 +235,10 @@ export const bhaiUrgent = defineScenario({
             durationSec: 8,
             voice: "male",
             mood: "pleading",
-            clone: "भाई, मैं ही हूँ ना, मेरी आवाज़ तो पहचान। बस अभी भेज दे, बाकी सब बाद में।",
+            clone: {
+              hi: "भाई, मैं ही हूँ ना, मेरी आवाज़ तो पहचान। बस अभी भेज दे, बाकी सब बाद में।",
+              en: "Bhai, it's me na, you know my voice. Just send it, I'll explain everything later.",
+            },
           },
           segments: [
             {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Scenario } from "@/engine/schema";
+import type { CloneLang, Scenario } from "@/engine/schema";
 
 /**
  * The bridge to the local voice-clone model (scripts/voice-clone/server.py, `npm run
@@ -43,16 +43,20 @@ const FieldsSchema = z.strictObject({
   messageId: z.string().min(1).max(64),
 });
 
-/** The script the player read and the line to say, from the scenario data only. */
+/**
+ * The script the player read and the line to say, from the scenario data only, in `lang`
+ * (Hindi for the live clone, English for pretrained clips).
+ */
 export function cloneJob(
   scenario: Scenario | undefined,
   messageId: string,
+  lang: CloneLang = "hi",
 ): { script: string; text: string } | undefined {
   if (scenario?.voiceClone === undefined) return undefined;
   for (const node of Object.values(scenario.nodes)) {
     if (node.kind !== "thread") continue;
     const clone = node.messages.find((m) => m.id === messageId)?.voiceNote?.clone;
-    if (clone !== undefined) return { script: scenario.voiceClone.script, text: clone };
+    if (clone !== undefined) return { script: scenario.voiceClone.script[lang], text: clone[lang] };
   }
   return undefined;
 }
@@ -63,7 +67,7 @@ export type CloneResult =
 /**
  * One voice note in the player's voice. The form carries the recording (`audio`) and which
  * voice note it's for; the text always comes from the scenario, so the endpoint can't be
- * made to say anything else.
+ * made to say anything else. With PRETRAINED_AUDIO on it takes no recordings at all.
  */
 export async function handleVoiceClone(
   form: FormData,
@@ -71,8 +75,13 @@ export async function handleVoiceClone(
     url: string | undefined;
     fetch: Fetch;
     getScenario: (dojoId: string, scenarioId: string) => Scenario | undefined;
+    /** PRETRAINED_AUDIO is on: the voice notes are pre-made, so no recording is accepted. */
+    pretrained?: boolean;
   },
 ): Promise<CloneResult> {
+  if (deps.pretrained === true) {
+    return { ok: false, status: 409, error: "recordings aren't accepted in this mode" };
+  }
   if (deps.url === undefined) return { ok: false, status: 503, error: "voice cloning is off" };
   const fields = FieldsSchema.safeParse({
     dojoId: form.get("dojoId"),

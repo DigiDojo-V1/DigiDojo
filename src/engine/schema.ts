@@ -88,6 +88,31 @@ export const SegmentSchema = z.strictObject({
 });
 export type Segment = z.output<typeof SegmentSchema>;
 
+/** The languages a cloned voice speaks: Hindi for the live clone, English for pretrained clips. */
+export const CLONE_LANGS = ["hi", "en"] as const;
+export type CloneLang = (typeof CLONE_LANGS)[number];
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+/**
+ * A line for the voice model in both languages: `hi` in Devanagari with no Latin letters,
+ * `en` in Latin script. Numbers in words in both, so the model reads them out ("five thousand").
+ */
+function cloneTextSchema(max: number, min = 1) {
+  const line = z
+    .string()
+    .trim()
+    .min(min)
+    .max(max)
+    .regex(/^[^0-9₹]*$/, "write numbers in words");
+  return z.strictObject({
+    hi: line
+      .regex(DEVANAGARI, "hi: write it in Devanagari")
+      .regex(/^[^A-Za-z]*$/, "hi: no Latin letters, so the model reads it as Hindi"),
+    en: line.refine((t) => !DEVANAGARI.test(t), "en: write it in Latin script"),
+  });
+}
+
 /**
  * Draws a message as a voice note: a play button, a waveform and the length. The message's
  * `text` (or `segments`) is the transcript, shown under the player and flaggable as usual.
@@ -100,11 +125,12 @@ export const VoiceNoteSchema = z.strictObject({
   /** How it's spoken. Default "casual". */
   mood: z.enum(["casual", "urgent", "pleading"]).optional(),
   /**
-   * What the player's cloned voice says instead of the stock recording, in the scenario's
-   * `voiceClone.lang` (Hindi in Devanagari, numbers in words). Needs `voiceClone` on the
-   * scenario. Not translated: the clone speaks this in every language; the transcript stays.
+   * What the player's cloned voice says instead of the stock recording. Needs `voiceClone` on
+   * the scenario. `hi` is for the live clone, `en` for the clips made ahead of time
+   * (PRETRAINED_AUDIO=on). Not a translation of the UI: the clone speaks the same language in
+   * every locale; the transcript stays.
    */
-  clone: z.string().trim().min(1).max(400).optional(),
+  clone: cloneTextSchema(400).optional(),
 });
 export type VoiceNote = z.output<typeof VoiceNoteSchema>;
 
@@ -568,10 +594,11 @@ const ScenarioShape = z.strictObject({
    */
   voiceClone: z
     .strictObject({
-      /** The language the player reads and the clone speaks. */
-      lang: z.literal("hi"),
-      /** What the player reads aloud, in Devanagari. Doubles as the model's transcript. */
-      script: z.string().trim().min(40).max(600),
+      /**
+       * What the player reads aloud (15 to 20 s). Doubles as the model's transcript. `hi` for
+       * the live clone; `en` when PRETRAINED_AUDIO=on.
+       */
+      script: cloneTextSchema(600, 40),
     })
     .optional(),
   startNodeId: kebabCase,
