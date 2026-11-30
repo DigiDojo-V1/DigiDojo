@@ -1,7 +1,9 @@
 import { getScenario } from "@/dojos/registry";
 import { handleCallReport } from "@/server/call-api";
 import { getVoice } from "@/server/gemini";
+import { getCallJudge } from "@/server/openai";
 import { callerKey, getDailyCap, getLimiter } from "@/server/ratelimit";
+import { voiceProvider } from "@/server/voice-config";
 
 export const maxDuration = 30;
 
@@ -9,8 +11,11 @@ export const maxDuration = 30;
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
   const caller = callerKey(request);
+  // With calls on ElevenLabs, OpenAI reviews them, so nothing needs Gemini.
+  const judge =
+    voiceProvider(process.env) === "elevenlabs" ? getCallJudge() : (getVoice()?.judge ?? null);
   const result = await handleCallReport(body, {
-    judge: getVoice()?.judge ?? null,
+    judge,
     allow: () => getLimiter("callReport").allow(caller),
     withinDailyCap: () => getDailyCap("callReport").take(),
     getScenario,

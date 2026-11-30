@@ -1,12 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { z } from "zod";
 import type { Locale } from "@/i18n/locale";
 import { resolveText } from "@/i18n/text";
 import { MicError, PcmPlayer, startMic, type Mic } from "@/lib/voice/audio";
-import { LiveSession, type TokenResponse, type ToolCall } from "@/lib/voice/live-session";
-import type { LiveConfig } from "@/server/call-api";
+import { ElevenLabsSession } from "@/lib/voice/elevenlabs-session";
+import { LiveSession } from "@/lib/voice/live-session";
+import {
+  TokenResponseSchema,
+  type LiveSessionHandlers,
+  type TokenResponse,
+  type ToolCall,
+  type VoiceSession,
+} from "@/lib/voice/session";
 import {
   CALL_START_CUE,
   CallReportSchema,
@@ -56,11 +62,12 @@ const REPORT_TIMEOUT_MS = 32_000;
 /** After the caller says goodbye, wait for its last words to play out, at most this long. */
 const DRAIN_MAX_MS = 8_000;
 
-const TokenResponseSchema = z.object({
-  token: z.string().min(1),
-  model: z.string().min(1),
-  config: z.custom<LiveConfig>((v) => typeof v === "object" && v !== null),
-});
+/** The session for whichever provider the server picked. */
+function openSession(token: TokenResponse, handlers: LiveSessionHandlers): VoiceSession {
+  return token.provider === "elevenlabs"
+    ? new ElevenLabsSession(token, handlers)
+    : new LiveSession(token, handlers);
+}
 
 /**
  * Everything about one live voice call: the mic, the caller's voice, the transcript, what the
@@ -95,7 +102,7 @@ export function useLiveCall({
   const [reported, setReported] = useState(false);
   const [durationMs, setDurationMs] = useState(0);
 
-  const session = useRef<LiveSession | null>(null);
+  const session = useRef<VoiceSession | null>(null);
   const mic = useRef<Mic | null>(null);
   const player = useRef<PcmPlayer | null>(null);
   const ready = useRef(false);
@@ -346,7 +353,7 @@ export function useLiveCall({
 
     ended.current = false;
     ready.current = false;
-    const live = new LiveSession({
+    const live = openSession(token, {
       onReady: () => {
         if (ready.current || cancelled()) return;
         ready.current = true;
@@ -373,7 +380,7 @@ export function useLiveCall({
     session.current = live;
     setStep("line");
     try {
-      await live.connect(token);
+      await live.connect();
     } catch {
       return fail("connect");
     }

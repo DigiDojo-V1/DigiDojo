@@ -371,8 +371,24 @@ export function transcriptionVocabulary(node: LiveCallNode): string[] {
   return [...new Set(terms.map((t) => t.trim()).filter((t) => t !== ""))].slice(0, MAX_VOCABULARY);
 }
 
+/**
+ * How the caller's words become sound. "native-audio" (Gemini Live) speaks for itself, so the
+ * prompt sets its accent. "text-to-speech" (ElevenLabs) writes text a fixed voice reads out: the
+ * voice carries the accent, and the text must be plain spoken words.
+ */
+export type CallerSpeech = "native-audio" | "text-to-speech";
+
+/** For text-to-speech, in place of the accent rule. */
+export const TTS_TEXT_RULE =
+  "Write only the plain words you say out loud, spelled normally: no markdown, lists, emojis, asterisks or bracketed directions. A voice reads your words exactly as written.";
+
 /** The system instructions for the voice agent on this call. English, built from scenario data. */
-export function agentInstructions(scenario: Scenario, node: LiveCallNode, locale: Locale): string {
+export function agentInstructions(
+  scenario: Scenario,
+  node: LiveCallNode,
+  locale: Locale,
+  speech: CallerSpeech = "native-audio",
+): string {
   const callerName = resolveText(node.caller.name, "en");
   const agent = node.agent;
   const stages = agent.stages.map((stage, i) => `${i + 1}. ${stage.name}: ${stage.say}`).join("\n");
@@ -408,7 +424,7 @@ ${events === "" ? "" : `\nTHINGS YOU CAN MAKE HAPPEN ON THEIR PHONE\nCall ${TRIG
 HOW YOU SPEAK
 - Language: ${SPOKEN_LANGUAGE[locale]}
 - Only ever speak English, Hindi or a mix of the two. Never switch to any other language, even if the person uses one: answer in simple English then.
-- Accent: ${accentRule(scenario)}
+${speech === "native-audio" ? `- Accent: ${accentRule(scenario)}` : `- ${TTS_TEXT_RULE}`}
 - Like a real phone call: short turns of one to three sentences, then let them talk. Never monologue.
 - React to what they actually say. If they ask a question, answer it in character.
 - Never use stage directions, sound effects, or narration. Only say what ${callerName} would say.
