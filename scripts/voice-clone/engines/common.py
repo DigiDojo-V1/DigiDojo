@@ -7,7 +7,8 @@ An engine script is called as
 The job file (written by run.py) holds {"engine", "machine", "device", "jobs": [...]}; each job
 comes from matrix.build_jobs(). The script loads its model once, runs every job, writes each
 clip as a 16-bit WAV at the engine's native rate, and appends one JSON row per job to
-out/<machine>/<engine>/results.jsonl:
+out/<machine>/<engine>/results.jsonl (or <results_root>/<machine>/<engine>/ when the job file
+sets `results_root`):
 
     {job, engine, mode, machine, ref, ref_seconds, line, take, seed, path, status, error,
      device, sample_rate, load_s, gen_s, wall_s, audio_s, rtf, notes, ts}
@@ -82,7 +83,9 @@ def run(engine_name: str, load, clone, jobfile: str, *, prepare=None, finish=Non
     spec = json.loads(Path(jobfile).read_text(encoding="utf-8"))
     jobs = spec["jobs"]
     machine = spec["machine"]
-    results_path = VC / "out" / machine / engine_name / "results.jsonl"
+    # The pretrained pipeline keeps its candidates apart: out/pretrained/<speaker>/<machine>/...
+    results_root = VC / spec.get("results_root", "out")
+    results_path = results_root / machine / engine_name / "results.jsonl"
     results_path.parent.mkdir(parents=True, exist_ok=True)
 
     def record(job, **fields):

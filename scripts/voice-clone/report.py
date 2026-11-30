@@ -11,11 +11,18 @@ are engine/mode clips. "Blind" shuffles the cells and hides names and metrics. R
 1-5 scores per clip) live in the browser's localStorage; "Export ratings" downloads them as
 JSON and "Reveal" shows names plus average ratings per engine. "Unrated only" hides clips
 that already have both ratings, for a later round.
+
+    python report.py --root out/pretrained/<speaker> --by-line <ref>
+
+builds <root>/report.html for the pretrained pipeline (pretrained.py report): one group per
+line with every candidate in it, under the speaker's real reference <ref>.
 """
 
 import csv
 import html
 import json
+import os
+import sys
 from pathlib import Path
 
 VC = Path(__file__).resolve().parent
@@ -37,9 +44,17 @@ def num(v):
         return None
 
 
-def main() -> int:
-    lines = json.loads((VC / "lines.json").read_text(encoding="utf-8"))["lines"]
-    manifest_path = VC / "recordings" / "prepared" / "manifest.json"
+def main(argv: list[str]) -> int:
+    global OUT
+    lines_file, manifest_path, pin = VC / "lines.json", VC / "recordings" / "prepared" / "manifest.json", None
+    if argv:
+        if len(argv) not in (2, 4) or argv[0] != "--root" or (len(argv) == 4 and argv[2] != "--by-line"):
+            sys.exit("usage: report.py [--root <dir> [--by-line <ref>]]")
+        OUT = (VC / argv[1]).resolve()
+        lines_file, manifest_path = OUT / "lines.json", OUT / "refs.json"
+        pin = argv[3] if len(argv) == 4 else None
+    rel = lambda p: Path(os.path.relpath(VC / p, OUT)).as_posix()  # noqa: E731
+    lines = json.loads(lines_file.read_text(encoding="utf-8"))["lines"]
     refs = json.loads(manifest_path.read_text(encoding="utf-8"))["refs"] if manifest_path.exists() else {}
     rows = read_csv(OUT / "results.csv")
     if not rows:
@@ -55,7 +70,7 @@ def main() -> int:
     clips, failures = [], []
     for r in rows:
         item = {
-            "path": r["path"], "src": r["path"].removeprefix("out/"), "engine": r["engine"],
+            "path": r["path"], "src": rel(r["path"]), "engine": r["engine"],
             "mode": r["mode"], "machine": r["machine"], "device": r.get("device") or "",
             "ref": r["ref"], "line": r["line"], "take": int(r.get("take") or 1),
             "similarity": num(r.get("similarity")), "sim_ref": num(r.get("sim_ref")),
@@ -68,19 +83,19 @@ def main() -> int:
             failures.append({**item, "error": r.get("error") or ""})
 
     ref_info = {
-        name: {"src": "../" + ref["files"]["native"], "seconds": ref["seconds"], "lang": ref["lang"],
+        name: {"src": rel(ref["files"]["native"]), "seconds": ref["seconds"], "lang": ref["lang"],
                "kind": ref["kind"], "noisy": ref.get("noisy", False)}
         for name, ref in refs.items() if ref.get("files", {}).get("native")
     }
     data = {
         "lines": [{"id": l["id"], "lang": l["lang"], "text": l["text"]} for l in lines],
         "refs": ref_info, "clips": clips, "failures": failures, "baselines": baselines,
-        "refOrder": REF_ORDER,
+        "refOrder": REF_ORDER, "pin": pin,
     }
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     page = TEMPLATE.replace("__DATA__", payload)
     (OUT / "report.html").write_text(page, encoding="utf-8")
-    print(f"Wrote out/report.html: {len(clips)} clips, {len(failures)} failures "
+    print(f"Wrote {os.path.relpath(OUT, VC)}/report.html: {len(clips)} clips, {len(failures)} failures "
           f"(open {html.escape(str(OUT / 'report.html'))})")
     return 0
 
@@ -201,7 +216,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
   // Baselines strip: one chip per kind of pair, as a range; the pairs are in the tooltip.
   const kinds = new Map();
   for (const b of D.baselines) {
-    const k = b.what.startsWith("same person") ? "Real him vs real him" : "A different speaker";
+    const k = b.what.startsWith("same person") ? "Real voice vs real voice" : "A different speaker";
     if (!kinds.has(k)) kinds.set(k, []);
     kinds.get(k).push(b);
   }
@@ -215,7 +230,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
   // Group clips by line × reference.
   const groups = new Map();
   for (const c of D.clips) {
-    const k = `${c.line}|${c.ref}`;
+    const k = `${c.line}|${D.pin ?? c.ref}`;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(c);
   }
@@ -281,7 +296,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
           el("audio", { controls: "", preload: "none", src: c.src }),
           el("div", { class: "metrics", text: m.join(" · ") }),
           c.asr ? el("div", { class: "asr", text: `Whisper: ${c.asr}` }) : null,
-          rateRow(c, "like", "Sounds like him"),
+          rateRow(c, "like", "Sounds like them"),
           rateRow(c, "natural", line.lang === "hi" ? "Hindi sounds natural" : "English sounds natural")));
       });
       sec.append(grid);
@@ -309,7 +324,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
     }
     const avg = (a, d = 2) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(d) : "–");
     const t = $("sumtable");
-    t.replaceChildren(el("tr", {}, ...["Engine · mode", "Clips", "Like him (1–5)", "Natural (1–5)", "Rated", "Avg sim", "Avg WER/CER"].map((h) => el("th", { text: h }))));
+    t.replaceChildren(el("tr", {}, ...["Engine · mode", "Clips", "Like them (1–5)", "Natural (1–5)", "Rated", "Avg sim", "Avg WER/CER"].map((h) => el("th", { text: h }))));
     const score = (g) => (g.like.length ? g.like.reduce((x, y) => x + y, 0) / g.like.length : -1);
     [...by.entries()].sort((a, b) => score(b[1]) - score(a[1]) || a[0].localeCompare(b[0])).forEach(([k, g]) => {
       t.append(el("tr", {}, ...[k, g.n, avg(g.like), avg(g.natural), g.like.length, avg(g.sim, 3), avg(g.err, 3)].map((v) => el("td", { text: String(v) }))));
@@ -346,4 +361,4 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 """
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))
