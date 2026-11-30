@@ -83,6 +83,21 @@ export const STAR_FIELD = { zFrom: 23.6, zTo: 28, count: 420 } as const;
 /** The lead dot sits this far ahead of the camera; the thread is drawn up to it. */
 export const THREAD_HEAD = 1.05;
 
+/**
+ * The thread is tied to the header's logo at both ends. At the hero it runs out of the orbit's
+ * tip into the scene, joining the thread at `rootZ`; scrolling to `releaseZ` slides that end off
+ * the logo. Once the camera settles on the finale (`homeZ`), the lead dot flies back into the
+ * orbit's dot.
+ */
+export const TETHER = {
+  rootZ: Z.hero,
+  releaseZ: Z.hero + 0.35,
+  homeZ: Z.finale - 0.12,
+  /** Seconds the flight home takes, and the quicker rewind if you scroll back up. */
+  homeIn: 1.7,
+  homeOut: 0.6,
+} as const;
+
 const p = (z: number, x: number, y: number): Vec3 => ({ x, y, z });
 
 /** Control points of the blue thread, in depth order. */

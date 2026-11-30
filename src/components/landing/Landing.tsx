@@ -5,7 +5,14 @@ import "lenis/dist/lenis.css";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
-import { clamp, depthFade, easeOutCubic, lerp, perspectiveScale, smoothstep } from "./camera";
+import {
+  MARK_INTRO_TIP,
+  MARK_SIZE,
+  ORBIT_DOT,
+  ORBIT_TIP,
+  ORBIT_TIP_HEADING,
+} from "@/components/brand/DojoMark";
+import { clamp, depthFade, easeInOutCubic, lerp, perspectiveScale, smoothstep } from "./camera";
 import {
   EngineProvider,
   resolveOffset,
@@ -26,13 +33,20 @@ import { Pretenders } from "./sections/Pretenders";
 import { ScamWave } from "./sections/ScamWave";
 import { Tactics } from "./sections/Tactics";
 import { Why } from "./sections/Why";
-import { drawScene } from "./thread-canvas";
-import { NIGHT_BANDS, NIGHT_RAMP, TIMELINE } from "./world";
+import { drawScene, type LogoAnchors } from "./thread-canvas";
+import { NIGHT_BANDS, NIGHT_RAMP, TETHER, TIMELINE } from "./world";
 
 export const PAPER = [232, 228, 222] as const;
 export const NIGHT = [14, 15, 16] as const;
 const INK = [18, 18, 18] as const;
 const CHALK = [236, 233, 226] as const;
+const THREAD_DAY = [47, 59, 224] as const;
+const THREAD_NIGHT = [104, 114, 255] as const;
+
+/** How long the thread takes to run out of the logo into the scene, after the logo draws in. */
+const DRAW_IN_MS = 2000;
+/** Starts at speed, so it carries on from the logo's orbit, and settles gently. */
+const launchEase = (t: number) => 1 - (1 - clamp(t)) ** 2.4;
 
 const mix = (a: readonly number[], b: readonly number[], t: number) =>
   `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(", ")})`;
@@ -53,6 +67,22 @@ function measure(): Viewport {
   // Narrow or portrait screens (phones, tablets upright) stack side-by-side layouts.
   const mobile = w < 900 || w / h < 0.85;
   return { w, h, sx: clamp(w / 1280, 0.3, 1.25), sy: clamp(h / 800, 0.7, 1.2), mobile };
+}
+
+/** Where the header logo's orbit sits on screen, for the thread to tie on to. */
+function measureMark(el: SVGSVGElement | null): LogoAnchors | null {
+  if (!el) return null;
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0) return null;
+  const k = rect.width / MARK_SIZE;
+  const at = (p: { x: number; y: number }) => ({ x: rect.left + p.x * k, y: rect.top + p.y * k });
+  return {
+    tip: at(ORBIT_TIP),
+    heading: ORBIT_TIP_HEADING,
+    dot: at(ORBIT_DOT),
+    stroke: 2 * k,
+    dotRadius: 2.6 * k,
+  };
 }
 
 function updateNode(node: RegisteredNode, frame: Frame) {
@@ -108,6 +138,8 @@ export function Landing() {
   const nodesRef = useRef(new Map<string, RegisteredNode>());
   const listenersRef = useRef(new Set<(frame: Frame) => void>());
   const lenisRef = useRef<Lenis | null>(null);
+  const markRef = useRef<SVGSVGElement | null>(null);
+  const anchorsRef = useRef<LogoAnchors | null>(null);
 
   const engine = useMemo<LandingEngine>(
     () => ({
@@ -138,6 +170,10 @@ export function Landing() {
         if (locked) lenis?.stop();
         else lenis?.start();
       },
+      setMark(el) {
+        markRef.current = el;
+        anchorsRef.current = measureMark(el);
+      },
     }),
     [isStatic],
   );
@@ -155,6 +191,7 @@ export function Landing() {
     let vp = measure();
     const resize = () => {
       vp = measure();
+      anchorsRef.current = measureMark(markRef.current);
       root.dataset.layout = vp.mobile ? "stacked" : "wide";
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(vp.w * dpr);
@@ -163,15 +200,29 @@ export function Landing() {
     };
     resize();
     window.addEventListener("resize", resize);
+    // The header shifts a little when its fonts swap in.
+    void document.fonts.ready.then(() => {
+      anchorsRef.current = measureMark(markRef.current);
+    });
 
     const start = performance.now();
     let lastNight = -1;
     let raf = 0;
+    let lastNow = start;
+    // Linear progress of the flight home; eased when drawn.
+    let home = 0;
     const tick = (now: number) => {
       lenis.raf(now);
       const u = lenis.limit > 0 ? clamp(lenis.scroll / lenis.limit) : 0;
       const camZ = TIMELINE.uToZ(u);
-      const frame: Frame = { camZ, u, vp, now };
+      const dt = Math.min(0.1, Math.max(0, now - lastNow) / 1000);
+      lastNow = now;
+      home =
+        camZ >= TETHER.homeZ
+          ? Math.min(1, home + dt / TETHER.homeIn)
+          : Math.max(0, home - dt / TETHER.homeOut);
+      const homing = easeInOutCubic(home);
+      const frame: Frame = { camZ, u, vp, now, homing };
 
       for (const node of nodesRef.current.values()) updateNode(node, frame);
 
@@ -180,15 +231,18 @@ export function Landing() {
         root.style.setProperty("--land-bg", mix(PAPER, NIGHT, night));
         root.style.setProperty("--land-fg", mix(INK, CHALK, night));
         root.style.setProperty("--land-night", night.toFixed(3));
+        root.style.setProperty("--mark-orbit", mix(THREAD_DAY, THREAD_NIGHT, night));
         lastNight = night;
       }
 
       drawScene(ctx, {
         camZ,
         vp,
-        drawIn: easeOutCubic((now - start - 300) / 1500),
+        drawIn: launchEase((now - start - MARK_INTRO_TIP * 1000) / DRAW_IN_MS),
         night,
         now,
+        anchors: anchorsRef.current,
+        homing,
       });
       for (const fn of listenersRef.current) fn(frame);
       raf = requestAnimationFrame(tick);

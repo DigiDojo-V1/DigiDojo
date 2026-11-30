@@ -35,6 +35,8 @@ export interface Frame {
   vp: Viewport;
   /** rAF timestamp (ms). */
   now: number;
+  /** 0 → 1 as the thread's lead dot flies home to the header logo at the finale. */
+  homing: number;
 }
 
 export interface NodeFrame extends Frame {
@@ -75,6 +77,8 @@ export interface LandingEngine {
   scrollToZ(z: number, opts?: { immediate?: boolean }): void;
   /** Pause scrolling while an overlay (menu, sources) is open. */
   lock(locked: boolean): void;
+  /** The header logo the thread is tied to (null when it unmounts). */
+  setMark(el: SVGSVGElement | null): void;
 }
 
 const EngineContext = createContext<LandingEngine | null>(null);
