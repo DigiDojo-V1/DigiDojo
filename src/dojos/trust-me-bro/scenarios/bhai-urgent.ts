@@ -130,7 +130,7 @@ export const bhaiUrgent = defineScenario({
             voice: "male",
             mood: "urgent",
             clone: {
-              hi: "भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। भर्ती करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस मिल जाएँगे, पक्का।",
+              hi: "भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। एडमिट करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस कर दूँगा, पक्का।",
               en: "Bhai listen, I'm at City Care hospital with Papa. They need a five thousand rupee deposit right now before they admit him, and my U P I is blocked on this new SIM. I'll return it tonight, pakka.",
             },
           },
