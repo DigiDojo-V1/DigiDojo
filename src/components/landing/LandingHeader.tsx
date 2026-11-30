@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, X } from "lucide-react";
-import { animate, AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DojoMark } from "@/components/brand/DojoMark";
 import { useT } from "@/i18n/hooks";
@@ -35,31 +35,19 @@ export function LandingHeader() {
   const currentRef = useRef(0);
   const [current, setCurrent] = useState(0);
   const markRef = useRef<SVGSVGElement>(null);
-  const ringRef = useRef<SVGCircleElement>(null);
-  const homeRef = useRef(false);
 
-  // The landing's thread runs out of this logo and, at the finale, back into it.
+  // The landing's thread lives in this logo's orbit: it leaves on load and comes back at the end.
   useLayoutEffect(() => {
     engine.setMark(markRef.current);
     return () => engine.setMark(null);
   }, [engine]);
 
-  useFrame(({ camZ, homing }) => {
+  useFrame(({ camZ }) => {
     const index = currentSection(camZ);
     if (index !== currentRef.current) {
       currentRef.current = index;
       setCurrent(index);
     }
-    // The thread's lead dot just landed in the logo: one soft ripple from its dot.
-    const home = homing >= 1;
-    if (home && !homeRef.current && ringRef.current) {
-      animate(
-        ringRef.current,
-        { scale: [1, 3.4], opacity: [0.8, 0] },
-        { duration: 1.1, ease: [0.22, 1, 0.36, 1] },
-      );
-    }
-    homeRef.current = home;
   });
 
   useEffect(() => {
@@ -100,7 +88,7 @@ export function LandingHeader() {
           onClick={() => go(SECTIONS[0].z)}
           className={`${DISPLAY} pointer-events-auto tap-target flex items-center gap-2 text-lg leading-none tracking-[0.06em] uppercase`}
         >
-          <DojoMark ref={markRef} ringRef={ringRef} intro={!engine.isStatic} className="size-8" />
+          <DojoMark ref={markRef} intro={!engine.isStatic} className="size-8" />
           {t("landing.brand")}
         </button>
       </header>

@@ -35,8 +35,6 @@ export interface Frame {
   vp: Viewport;
   /** rAF timestamp (ms). */
   now: number;
-  /** 0 → 1 as the thread's lead dot flies home to the header logo at the finale. */
-  homing: number;
 }
 
 export interface NodeFrame extends Frame {

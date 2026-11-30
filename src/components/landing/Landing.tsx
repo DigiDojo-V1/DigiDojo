@@ -6,9 +6,9 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import {
-  MARK_INTRO_TIP,
   MARK_SIZE,
-  ORBIT_DOT,
+  ORBIT_DOT_RADIUS,
+  ORBIT_STROKE,
   ORBIT_TIP,
   ORBIT_TIP_HEADING,
 } from "@/components/brand/DojoMark";
@@ -33,7 +33,7 @@ import { Pretenders } from "./sections/Pretenders";
 import { ScamWave } from "./sections/ScamWave";
 import { Tactics } from "./sections/Tactics";
 import { Why } from "./sections/Why";
-import { drawScene, type LogoAnchors } from "./thread-canvas";
+import { drawScene, type LogoAnchors, type OrbitState } from "./thread-canvas";
 import { NIGHT_BANDS, NIGHT_RAMP, TETHER, TIMELINE } from "./world";
 
 export const PAPER = [232, 228, 222] as const;
@@ -43,10 +43,9 @@ const CHALK = [236, 233, 226] as const;
 const THREAD_DAY = [47, 59, 224] as const;
 const THREAD_NIGHT = [104, 114, 255] as const;
 
-/** How long the thread takes to run out of the logo into the scene, after the logo draws in. */
-const DRAW_IN_MS = 2000;
-/** Starts at speed, so it carries on from the logo's orbit, and settles gently. */
-const launchEase = (t: number) => 1 - (1 - clamp(t)) ** 2.4;
+/** Eased progress through a [start, duration] window (seconds) of the load sequence. */
+const phase = (t: number, [start, duration]: readonly [number, number]) =>
+  easeInOutCubic((t - start) / duration);
 
 const mix = (a: readonly number[], b: readonly number[], t: number) =>
   `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], t))).join(", ")})`;
@@ -69,20 +68,66 @@ function measure(): Viewport {
   return { w, h, sx: clamp(w / 1280, 0.3, 1.25), sy: clamp(h / 800, 0.7, 1.2), mobile };
 }
 
-/** Where the header logo's orbit sits on screen, for the thread to tie on to. */
-function measureMark(el: SVGSVGElement | null): LogoAnchors | null {
-  if (!el) return null;
+/** The header logo's orbit: its SVG parts, and where it sits on screen. */
+interface Mark {
+  path: SVGPathElement;
+  dot: SVGCircleElement;
+  /** The orbit's length in the logo's own units. */
+  length: number;
+  anchors: LogoAnchors | null;
+  /** The last state written, so unchanged frames don't touch the DOM. */
+  shown: string;
+}
+
+function findMark(el: SVGSVGElement | null): Mark | null {
+  const path = el?.querySelector<SVGPathElement>("[data-orbit]");
+  const dot = el?.querySelector<SVGCircleElement>("[data-orbit-dot]");
+  if (!el || !path || !dot) return null;
+  const mark: Mark = { path, dot, length: path.getTotalLength(), anchors: null, shown: "" };
+  measureMark(el, mark);
+  return mark;
+}
+
+function measureMark(el: SVGSVGElement, mark: Mark) {
   const rect = el.getBoundingClientRect();
-  if (rect.width === 0) return null;
+  if (rect.width === 0) {
+    mark.anchors = null;
+    return;
+  }
   const k = rect.width / MARK_SIZE;
-  const at = (p: { x: number; y: number }) => ({ x: rect.left + p.x * k, y: rect.top + p.y * k });
-  return {
-    tip: at(ORBIT_TIP),
+  // The logo sits in the header next to the wordmark; the line passes just above its end.
+  const lockup = el.parentElement?.getBoundingClientRect() ?? rect;
+  mark.anchors = {
+    tip: { x: rect.left + ORBIT_TIP.x * k, y: rect.top + ORBIT_TIP.y * k },
     heading: ORBIT_TIP_HEADING,
-    dot: at(ORBIT_DOT),
-    stroke: 2 * k,
-    dotRadius: 2.6 * k,
+    clear: { x: lockup.right + 22, y: Math.max(5, rect.top - 8) },
+    orbitLength: mark.length * k,
+    stroke: ORBIT_STROKE * k,
+    dotRadius: ORBIT_DOT_RADIUS * k,
   };
+}
+
+/** Shows the part of the thread that's inside the logo. */
+function showOrbit(mark: Mark, orbit: OrbitState) {
+  const from = clamp(orbit.from);
+  const span = Math.max(0, clamp(orbit.to) - from);
+  const dotKey = orbit.dot ? `${orbit.dot.at.toFixed(4)} ${orbit.dot.size.toFixed(3)}` : "-";
+  const key = `${from.toFixed(4)} ${span.toFixed(4)} ${dotKey}`;
+  if (key === mark.shown) return;
+  mark.shown = key;
+  const { path, dot } = mark;
+  // A zero-length dash with round caps would still paint a dot, so hide it instead.
+  path.style.visibility = span > 0.001 ? "visible" : "hidden";
+  path.style.strokeDasharray = `${span} 2`;
+  path.style.strokeDashoffset = `${-from}`;
+  if (orbit.dot && orbit.dot.size > 0.001) {
+    const p = path.getPointAtLength(clamp(orbit.dot.at) * mark.length);
+    dot.setAttribute("cx", p.x.toFixed(2));
+    dot.setAttribute("cy", p.y.toFixed(2));
+    dot.setAttribute("r", (ORBIT_DOT_RADIUS * orbit.dot.size).toFixed(2));
+  } else {
+    dot.setAttribute("r", "0");
+  }
 }
 
 function updateNode(node: RegisteredNode, frame: Frame) {
@@ -138,8 +183,8 @@ export function Landing() {
   const nodesRef = useRef(new Map<string, RegisteredNode>());
   const listenersRef = useRef(new Set<(frame: Frame) => void>());
   const lenisRef = useRef<Lenis | null>(null);
-  const markRef = useRef<SVGSVGElement | null>(null);
-  const anchorsRef = useRef<LogoAnchors | null>(null);
+  const markElRef = useRef<SVGSVGElement | null>(null);
+  const markRef = useRef<Mark | null>(null);
 
   const engine = useMemo<LandingEngine>(
     () => ({
@@ -171,8 +216,8 @@ export function Landing() {
         else lenis?.start();
       },
       setMark(el) {
-        markRef.current = el;
-        anchorsRef.current = measureMark(el);
+        markElRef.current = el;
+        markRef.current = findMark(el);
       },
     }),
     [isStatic],
@@ -188,10 +233,14 @@ export function Landing() {
     const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.8, touchMultiplier: 1.4 });
     lenisRef.current = lenis;
 
+    const remeasure = () => {
+      const el = markElRef.current;
+      if (el && markRef.current) measureMark(el, markRef.current);
+    };
     let vp = measure();
     const resize = () => {
       vp = measure();
-      anchorsRef.current = measureMark(markRef.current);
+      remeasure();
       root.dataset.layout = vp.mobile ? "stacked" : "wide";
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(vp.w * dpr);
@@ -201,9 +250,7 @@ export function Landing() {
     resize();
     window.addEventListener("resize", resize);
     // The header shifts a little when its fonts swap in.
-    void document.fonts.ready.then(() => {
-      anchorsRef.current = measureMark(markRef.current);
-    });
+    void document.fonts.ready.then(remeasure);
 
     const start = performance.now();
     let lastNight = -1;
@@ -221,8 +268,7 @@ export function Landing() {
         camZ >= TETHER.homeZ
           ? Math.min(1, home + dt / TETHER.homeIn)
           : Math.max(0, home - dt / TETHER.homeOut);
-      const homing = easeInOutCubic(home);
-      const frame: Frame = { camZ, u, vp, now, homing };
+      const frame: Frame = { camZ, u, vp, now };
 
       for (const node of nodesRef.current.values()) updateNode(node, frame);
 
@@ -235,15 +281,26 @@ export function Landing() {
         lastNight = night;
       }
 
-      drawScene(ctx, {
+      const t = (now - start) / 1000;
+      const { intro } = TETHER;
+      const mark = markRef.current;
+      const orbit = drawScene(ctx, {
         camZ,
         vp,
-        drawIn: launchEase((now - start - MARK_INTRO_TIP * 1000) / DRAW_IN_MS),
         night,
         now,
-        anchors: anchorsRef.current,
-        homing,
+        anchors: mark?.anchors ?? null,
+        intro: {
+          dot: phase(t, intro.dot),
+          orbit: phase(t, intro.orbit),
+          head: phase(t, intro.head),
+          tail: phase(t, intro.tail),
+          settle: phase(t, intro.settle),
+        },
+        // The tail sets off a beat after the head, so the line gathers itself up as it goes.
+        home: { head: easeInOutCubic(home), tail: easeInOutCubic((home - 0.1) / 0.9) },
       });
+      if (mark) showOrbit(mark, orbit);
       for (const fn of listenersRef.current) fn(frame);
       raf = requestAnimationFrame(tick);
     };
