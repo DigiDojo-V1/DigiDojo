@@ -18,10 +18,14 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "src/components/ui/**",
+    // other sessions' git worktrees (gitignored); each lints itself
+    ".claude/worktrees/**",
     // voice-clone lab: Python venvs, private recordings and generated clips
     "scripts/voice-clone/.venvs/**",
     "scripts/voice-clone/recordings/**",
     "scripts/voice-clone/out/**",
+    "scripts/voice-clone/pretrained/**",
+    "scripts/voice-clone/.vendor/**",
   ]),
 ]);
 

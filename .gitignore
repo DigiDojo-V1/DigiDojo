@@ -58,6 +58,13 @@ next-env.d.ts
 /scripts/voice-clone/out/
 /scripts/voice-clone/.venvs/
 /scripts/voice-clone/**/__pycache__/
+# pretrained demo voice (PRETRAINED_AUDIO): the serving folder, LoRA weights and the VoxCPM
+# training repo. The recording, segments, candidates and LoRA live under recordings/ and out/.
+/scripts/voice-clone/pretrained/
+/scripts/voice-clone/.vendor/
+/scripts/voice-clone/**/*.pth
+/scripts/voice-clone/**/*.ckpt
+/scripts/voice-clone/**/*.safetensors
 # belt and braces: no audio anywhere in the lab, wherever it lands
 /scripts/voice-clone/**/*.mp3
 /scripts/voice-clone/**/*.m4a
