@@ -14,6 +14,10 @@
   Devanagari scam-hi-deva text (Whisper writes Hindi in Devanagari).
 - Timings come from the engines' results.jsonl.
 
+With `--root out/pretrained/<speaker>` it scores the pretrained pipeline's candidates instead
+(pretrained.py score): references from <root>/refs.json, lines from <root>/lines.json, results
+and cache under <root>.
+
 Rows from every out/<machine>/ present are merged. Results are cached in out/score-cache.json
 (keyed on path, size and mtime), so rerunning only scores new clips. The numbers are a guide;
 the listening page decides.
@@ -35,7 +39,8 @@ from textnorm import norm
 
 VC = Path(__file__).resolve().parent
 OUT = VC / "out"
-PREP = VC / "recordings" / "prepared"
+REFS_FILE = VC / "recordings" / "prepared" / "manifest.json"
+LINES_FILE = VC / "lines.json"
 CACHE = OUT / "score-cache.json"
 ECAPA = "speechbrain/spkrec-ecapa-voxceleb"
 STOCK_VOICES = sorted((VC.parent.parent / "public" / "voices" / "trust-me-bro" / "bhai-urgent").glob("*.mp3"))
@@ -87,8 +92,8 @@ def load_rows() -> list[dict]:
 
 
 def main() -> int:
-    manifest = json.loads((PREP / "manifest.json").read_text(encoding="utf-8"))["refs"]
-    lines = {l["id"]: l for l in json.loads((VC / "lines.json").read_text(encoding="utf-8"))["lines"]}
+    manifest = json.loads(REFS_FILE.read_text(encoding="utf-8"))["refs"]
+    lines = {l["id"]: l for l in json.loads(LINES_FILE.read_text(encoding="utf-8"))["lines"]}
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
 
     def cached(path: Path, kind: str, fn):
@@ -192,10 +197,16 @@ def main() -> int:
               f"{s['similarity']:>7.3f}{s['metric']:>6} {s['error']:.3f}{s['rtf']:>7.2f}")
     if failures:
         print(f"\n{len(failures)} failed clip(s): see out/summary.json")
-    print(f"\nWrote out/results.csv ({len(out_rows)} rows), out/baselines.csv, out/summary.json")
+    where = os.path.relpath(OUT, VC)
+    print(f"\nWrote {where}/results.csv ({len(out_rows)} rows), {where}/baselines.csv, {where}/summary.json")
     return 0
 
 
 if __name__ == "__main__":
     os.chdir(VC)
+    if sys.argv[1:2] == ["--root"] and len(sys.argv) == 3:
+        OUT = (VC / sys.argv[2]).resolve()
+        REFS_FILE, LINES_FILE, CACHE = OUT / "refs.json", OUT / "lines.json", OUT / "score-cache.json"
+    elif len(sys.argv) > 1:
+        sys.exit("usage: score.py [--root <dir under scripts/voice-clone>]")
     sys.exit(main())

@@ -7,7 +7,13 @@ import { DISPLAY, MONO } from "@/components/landing/styles";
 import { useT } from "@/i18n/hooks";
 import { cn } from "@/lib/utils";
 import type { Scenario } from "./schema";
-import { cloneVoiceNotes, voiceCloneAvailable } from "./voice-clone";
+import {
+  cloneLang,
+  cloneVoiceNotes,
+  loadPretrainedVoiceNotes,
+  voiceCloneStatus,
+  type VoiceCloneMode,
+} from "./voice-clone";
 
 /** Done unlocks here; most players finish the script in 15 to 18 s. */
 export const MIN_RECORD_S = 10;
@@ -38,9 +44,13 @@ function pickMimeType(): string | undefined {
 }
 
 /**
- * Between the intro and the chat: the player reads a short Hindi passage aloud and the local
- * model copies their voice for the scenario's voice notes. Skippable; without the model (or a
+ * Between the intro and the chat: the player reads a short passage aloud and the local model
+ * copies their voice for the scenario's voice notes. Skippable; without the model (or a
  * microphone) the stock voices play.
+ *
+ * In pretrained mode (PRETRAINED_AUDIO=on) the screen looks and works the same, with the English
+ * script, but the recording is dropped here and never sent: the voice notes play clips made
+ * ahead of time, loaded while "Copying your voice…" shows.
  */
 export function VoiceCloneSetup({
   scenarioKey,
@@ -55,6 +65,7 @@ export function VoiceCloneSetup({
 }) {
   const t = useT();
   const [step, setStep] = useState<Step>({ kind: "checking" });
+  const [mode, setMode] = useState<VoiceCloneMode>("live");
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(0);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -64,8 +75,10 @@ export function VoiceCloneSetup({
 
   useEffect(() => {
     let live = true;
-    void voiceCloneAvailable().then((ok) => {
-      if (live) setStep(ok ? { kind: "ready" } : { kind: "offline" });
+    void voiceCloneStatus().then((status) => {
+      if (!live) return;
+      setMode(status.mode);
+      setStep(status.ready ? { kind: "ready" } : { kind: "offline" });
     });
     return () => {
       live = false;
@@ -174,6 +187,13 @@ export function VoiceCloneSetup({
 
   const submit = async (blob: Blob) => {
     setStep({ kind: "processing" });
+    if (mode === "pretrained") {
+      // The recording goes nowhere: drop it before the wait.
+      dropReview();
+      await loadPretrainedVoiceNotes(scenarioKey, scenario);
+      onDone();
+      return;
+    }
     try {
       await cloneVoiceNotes(scenarioKey, scenario, blob);
       dropReview();
@@ -186,6 +206,7 @@ export function VoiceCloneSetup({
   const recording = step.kind === "recording";
   const canStop = recording && elapsed >= MIN_RECORD_S;
   const showScript = step.kind === "ready" || recording;
+  const lang = cloneLang(mode);
 
   return (
     <ScreenCard>
@@ -227,13 +248,13 @@ export function VoiceCloneSetup({
         <div className="mt-8 border-t border-black/10 pt-6">
           <p className={`${MONO} text-black/45`}>{t("clone.readThis")}</p>
           <p
-            lang="hi"
+            lang={lang}
             className={cn(
               "mt-3 rounded-2xl p-4 text-[20px] leading-[1.7] transition-colors",
               recording ? "bg-[#fff4e5] text-black" : "bg-black/[0.04] text-black/80",
             )}
           >
-            {scenario.voiceClone.script}
+            {scenario.voiceClone.script[lang]}
           </p>
         </div>
       )}

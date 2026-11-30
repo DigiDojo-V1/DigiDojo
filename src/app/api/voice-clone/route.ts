@@ -1,4 +1,5 @@
 import { getScenario } from "@/dojos/registry";
+import { pretrainedAudioOn } from "@/server/pretrained-audio";
 import { handleVoiceClone, voiceCloneUrl } from "@/server/voice-clone";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export async function POST(request: Request) {
     url: voiceCloneUrl(process.env),
     fetch,
     getScenario,
+    pretrained: pretrainedAudioOn(process.env),
   });
   if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
   return new Response(result.wav, {

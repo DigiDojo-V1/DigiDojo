@@ -23,15 +23,26 @@
 
 ## Your voice (record step)
 
-After the primer the player reads this aloud (15 to 20 s), and the voice notes marked _clone_
-below play in their own voice, cloned locally (`npm run voice-server`; see
-scripts/voice-clone/README.md). Gender-neutral Hindi so it fits any player. Skippable; without
-the server the stock voices play.
+After the primer the player reads a script aloud (15 to 20 s), and the voice notes marked
+_clone_ below play in their own voice. Gender-neutral so it fits any player. Skippable; without
+the voice server the stock voices play. See scripts/voice-clone/README.md, "In the app".
 
-**Script:** हाय, कैसे हो? आज कॉलेज में बहुत लंबा दिन था। पहले दो लेक्चर, फिर लैब, और कैंटीन में इतनी भीड़ थी कि खाना भी ठंडा मिला। शाम को थोड़ा क्रिकेट खेलने का प्लान है, फिर घर जाकर आराम। कल मिलते हैं, ठीक है?
+- **Live** (default): the player reads the Hindi script and the notes are cloned on this
+  computer (`npm run voice-server`), in Hindi.
+- **Pretrained** (`PRETRAINED_AUDIO=on`, demo only): the player reads the English script, the
+  recording stays in the browser, and the notes play English clips made ahead of time from the
+  demo speaker's voice. English only, in every locale.
 
-- _clone_ of `ask-voice`: भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। भर्ती करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस मिल जाएँगे, पक्का।
-- _clone_ of `ct-voice`: भाई, मैं ही हूँ ना, मेरी आवाज़ तो पहचान। बस अभी भेज दे, बाकी सब बाद में।
+**Script (hi):** हाय, कैसे हो? आज कॉलेज में बहुत लंबा दिन था। पहले दो लेक्चर, फिर लैब, और कैंटीन में इतनी भीड़ थी कि खाना भी ठंडा मिला। शाम को थोड़ा क्रिकेट खेलने का प्लान है, फिर घर जाकर आराम। कल मिलते हैं, ठीक है?
+
+**Script (en):** Hey, how are you? Today was such a long day at college. Honestly, I'm exhausted. Two lectures first, then lab, and the canteen was so packed that even the food was cold. I'm planning a bit of cricket this evening, then home to rest. See you tomorrow, okay?
+
+- _clone_ of `ask-voice`
+  - hi: भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। भर्ती करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस मिल जाएँगे, पक्का।
+  - en: Bhai listen, I'm at City Care hospital with Papa. They need a five thousand rupee deposit right now before they admit him, and my U P I is blocked on this new SIM. I'll return it tonight, pakka.
+- _clone_ of `ct-voice`
+  - hi: भाई, मैं ही हूँ ना, मेरी आवाज़ तो पहचान। बस अभी भेज दे, बाकी सब बाद में।
+  - en: Bhai, it's me na, you know my voice. Just send it, I'll explain everything later.
 
 ## Red flags
 
