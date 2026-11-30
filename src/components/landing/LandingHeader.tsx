@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowRight, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { animate, AnimatePresence, motion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DojoMark } from "@/components/brand/DojoMark";
 import { useT } from "@/i18n/hooks";
 import { EntranceLink } from "./EntranceLink";
 import { useEngine, useFrame } from "./engine";
@@ -33,13 +34,32 @@ export function LandingHeader() {
   const [open, setOpen] = useState(false);
   const currentRef = useRef(0);
   const [current, setCurrent] = useState(0);
+  const markRef = useRef<SVGSVGElement>(null);
+  const ringRef = useRef<SVGCircleElement>(null);
+  const homeRef = useRef(false);
 
-  useFrame(({ camZ }) => {
+  // The landing's thread runs out of this logo and, at the finale, back into it.
+  useLayoutEffect(() => {
+    engine.setMark(markRef.current);
+    return () => engine.setMark(null);
+  }, [engine]);
+
+  useFrame(({ camZ, homing }) => {
     const index = currentSection(camZ);
     if (index !== currentRef.current) {
       currentRef.current = index;
       setCurrent(index);
     }
+    // The thread's lead dot just landed in the logo: one soft ripple from its dot.
+    const home = homing >= 1;
+    if (home && !homeRef.current && ringRef.current) {
+      animate(
+        ringRef.current,
+        { scale: [1, 3.4], opacity: [0.8, 0] },
+        { duration: 1.1, ease: [0.22, 1, 0.36, 1] },
+      );
+    }
+    homeRef.current = home;
   });
 
   useEffect(() => {
@@ -78,8 +98,9 @@ export function LandingHeader() {
         <button
           type="button"
           onClick={() => go(SECTIONS[0].z)}
-          className={`${DISPLAY} pointer-events-auto tap-target text-lg leading-none tracking-[0.06em] uppercase`}
+          className={`${DISPLAY} pointer-events-auto tap-target flex items-center gap-2 text-lg leading-none tracking-[0.06em] uppercase`}
         >
+          <DojoMark ref={markRef} ringRef={ringRef} intro={!engine.isStatic} className="size-8" />
           {t("landing.brand")}
         </button>
       </header>
@@ -114,7 +135,10 @@ export function LandingHeader() {
                   <X className="size-4" />
                   {t("landing.menu.close")}
                 </button>
-                <span className={`${DISPLAY} text-lg leading-none tracking-[0.06em] uppercase`}>
+                <span
+                  className={`${DISPLAY} flex items-center gap-2 text-lg leading-none tracking-[0.06em] uppercase`}
+                >
+                  <DojoMark className="size-8" />
                   {t("landing.brand")}
                 </span>
               </div>
