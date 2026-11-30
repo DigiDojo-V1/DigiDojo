@@ -2,7 +2,7 @@
 script pinned to the release that matches the installed package.
 
     python pretrained.py train <speaker> [--iters 500] [--batch 2] [--accum 4] [--raw]
-                                         [--skip-check] [--run NAME] [--dry-run]
+                                         [--skip-check] [--lr 1e-4] [--run NAME] [--dry-run]
 
 Data: every utterance in segments.tsv with keep=yes and a transcript, from segments-clean/
 (after `clean`) or segments/ (--raw). About 5% (2 to 6 utterances) is held out for validation.
@@ -48,6 +48,7 @@ def main(argv: list[str]) -> int:
     batch = int(opt(args, "--batch", "2"))
     accum = int(opt(args, "--accum", "4"))
     run = opt(args, "--run", time.strftime("%Y%m%d-%H%M"))
+    lr = float(opt(args, "--lr", "1e-4"))
 
     head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True)
     if head.returncode != 0:
@@ -110,8 +111,8 @@ def main(argv: list[str]) -> int:
         "max_steps": iters,
         "log_interval": 10,
         "valid_interval": max(50, iters // 5),
-        "save_interval": 100,  # a checkpoint to listen to every 100 steps
-        "learning_rate": 1e-4,
+        "save_interval": max(25, iters // 5),  # checkpoints to listen to along the way
+        "learning_rate": lr,
         "weight_decay": 0.01,
         "warmup_steps": max(10, iters // 10),
         "max_batch_tokens": 8192,
