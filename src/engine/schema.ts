@@ -100,6 +100,11 @@ export const VoiceNoteSchema = z.strictObject({
   /** How it's spoken. Default "casual". */
   mood: z.enum(["casual", "urgent", "pleading"]).optional(),
   /**
+   * Plays the live voice clone made from the player's own recording (a `record` choice), when
+   * one was made. Otherwise the recorded file plays as usual.
+   */
+  live: z.boolean().optional(),
+  /**
    * What the player's cloned voice says instead of the stock recording, in the scenario's
    * `voiceClone.lang` (Hindi in Devanagari, numbers in words). Needs `voiceClone` on the
    * scenario. Not translated: the clone speaks this in every language; the transcript stays.
@@ -138,6 +143,11 @@ export const ChoiceSchema = z.strictObject({
    * node. On a real call you can always hang up, so every call node should offer it.
    */
   hangUp: z.boolean().optional(),
+  /**
+   * Chat screens only: this choice is a mic button. The player records for 10 seconds first,
+   * then the scenario moves on. At most one per node.
+   */
+  record: z.boolean().optional(),
 });
 export type Choice = z.output<typeof ChoiceSchema>;
 
@@ -659,6 +669,11 @@ function checkScenarioGraph(s: ScenarioData, ctx: z.RefinementCtx): void {
         issue([...at, "choices"], `hangUp choices are for call screens (app "call") only`);
       }
       if (hangUps > 1) issue([...at, "choices"], `a node can have at most one hangUp choice`);
+      const records = node.choices.filter((c) => c.record === true).length;
+      if (records > 0 && node.app === "call") {
+        issue([...at, "choices"], `record choices are for chat screens, not calls`);
+      }
+      if (records > 1) issue([...at, "choices"], `a node can have at most one record choice`);
     }
 
     if (node.kind === "thread" || node.kind === "email") {

@@ -21,9 +21,10 @@ function allStrings(value: unknown, out: string[] = []): string[] {
 }
 
 describe("Trust Me Bro dojo", () => {
-  it("has the two planned scams and one legit scenario, and no placeholder", () => {
+  it("has the three scams and one legit scenario, and no placeholder", () => {
     expect(trustMeBro.scenarios.map((s) => [s.id, s.legit])).toEqual([
       ["bhai-urgent", false],
+      ["bohot-urgent", false],
       ["free-gems", false],
       ["real-friend", true],
     ]);
@@ -146,5 +147,54 @@ describe("recorded voice files", () => {
         }
       }
     }
+  });
+});
+
+describe("Bhai, bohot urgent", () => {
+  it("starts on Instagram with the real reel and moves to WhatsApp for the clone", () => {
+    const s = scenario("bohot-urgent");
+    const reel = s.nodes["the-reel"];
+    const ask = s.nodes["new-number"];
+    if (reel?.kind !== "thread" || ask?.kind !== "thread") throw new Error("wrong node kinds");
+    expect(reel.app).toBe("instagram");
+    expect(ask.app).toBe("whatsapp");
+    expect(reel.messages.some((m) => m.id === "reel-audio" && m.voiceNote)).toBe(true);
+    expect(ask.messages.some((m) => m.id === "clone-voice" && m.voiceNote)).toBe(true);
+  });
+
+  it("plays the same real clip in the reel and in the reveal", async () => {
+    const { readFileSync } = await import("node:fs");
+    const dir = "public/voices/trust-me-bro/bohot-urgent";
+    expect(readFileSync(`${dir}/rk-reel.mp3`)).toEqual(readFileSync(`${dir}/reel-audio.mp3`));
+  });
+});
+
+describe("Live voice clone", () => {
+  it("starts with a 10-second mic and plays the clone as the scam voice note", () => {
+    const s = scenario("bohot-urgent");
+    expect(s.startNodeId).toBe("mic-check");
+    const mic = s.nodes["mic-check"];
+    const scam = s.nodes["new-number"];
+    if (mic?.kind !== "thread" || scam?.kind !== "thread") throw new Error("wrong node kinds");
+    expect(mic.choices.filter((c) => c.record === true)).toHaveLength(1);
+    expect(mic.choices.every((c) => c.nextNodeId === "the-reel")).toBe(true);
+    expect(scam.messages.find((m) => m.id === "clone-voice")?.voiceNote?.live).toBe(true);
+  });
+
+  it("rejects two mic choices on one screen", () => {
+    const input = structuredClone(validScenarioInput()) as unknown as {
+      nodes: Record<
+        string,
+        { kind: string; choices?: { label: string; nextNodeId: string; record?: boolean }[] }
+      >;
+    };
+    const thread = Object.values(input.nodes).find((n) => n.kind === "thread" && n.choices);
+    if (thread?.choices === undefined) throw new Error("fixture has no thread");
+    const next = thread.choices[0]!.nextNodeId;
+    thread.choices = [
+      { label: "a", nextNodeId: next, record: true },
+      { label: "b", nextNodeId: next, record: true },
+    ];
+    expect(ScenarioSchema.safeParse(input).success).toBe(false);
   });
 });

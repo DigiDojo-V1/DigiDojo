@@ -1,5 +1,6 @@
 import { defineDojo } from "@/engine/define";
 import { bhaiUrgent } from "./scenarios/bhai-urgent";
+import { bohotUrgent } from "./scenarios/bohot-urgent";
 import { freeGems } from "./scenarios/free-gems";
 import { realFriend } from "./scenarios/real-friend";
 
@@ -11,12 +12,17 @@ export const trustMeBro = defineDojo({
     en: "A friend's voice, a scammer's plan.",
     hinglish: "Dost ki awaaz, scammer ka plan.",
   },
-  scenarios: [bhaiUrgent, freeGems, realFriend],
+  scenarios: [bhaiUrgent, bohotUrgent, freeGems, realFriend],
   takeaways: [
     {
       en: "A familiar voice proves nothing. Just 3 seconds of audio from a reel can be enough to copy it.",
       hinglish:
         "Jaani-pehchaani awaaz kuch prove nahi karti. Reel ki bas 3 second ki audio bhi use copy karne ke liye kaafi ho sakti hai.",
+    },
+    {
+      en: "Your public reels are free recordings of your voice. Keep them private or close-friends only.",
+      hinglish:
+        "Tumhari public reels tumhari awaaz ki free recording hain. Unhe private ya sirf close friends ke liye rakho.",
     },
     {
       en: "Before you send a friend money, call them on the number you already have.",

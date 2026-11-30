@@ -18,6 +18,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "src/components/ui/**",
+    // The live voice-clone server's local Python env and Seed-VC checkout (gitignored).
+    "voice-server/.venv/**",
+    "voice-server/seed-vc/**",
     // voice-clone lab: Python venvs, private recordings and generated clips
     "scripts/voice-clone/.venvs/**",
     "scripts/voice-clone/recordings/**",

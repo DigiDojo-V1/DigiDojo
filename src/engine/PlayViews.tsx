@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale, useT, useText } from "@/i18n/hooks";
 import { cn } from "@/lib/utils";
 import { HangUpButton } from "@/shells/call/parts";
+import { MicRecorder, type RecordMode } from "@/shells/MicRecorder";
 import { ComposeBody } from "@/shells/ComposeShell";
 import { EvidenceSheet } from "@/shells/EvidenceSheet";
 import { PanelBody } from "@/shells/evidence/PanelViews";
@@ -27,6 +28,7 @@ import { MailBody, MailShell } from "@/shells/MailShell";
 import { emailOpenIds, panelFieldIds } from "./evidence";
 import type { Choice, ComposeNode, EmailNode, EvidencePanel, Scenario, TriageNode } from "./schema";
 import { useFlagActions } from "./Flagging";
+import { useLiveVoice } from "./live-voice";
 import { useRunStore } from "./store";
 import { toMailView, toPanelView } from "./views";
 
@@ -60,16 +62,20 @@ export function ChoiceFooter({
           className="flex flex-col gap-2"
         >
           <p className="text-sm font-semibold">{t("thread.prompt")}</p>
-          {choices.map((choice, i) => (
-            <Button
-              key={`${i}-${choice.nextNodeId}`}
-              variant="outline"
-              className="h-auto w-full justify-start py-2.5 text-left text-sm whitespace-normal"
-              onClick={() => choose(choice)}
-            >
-              {text(choice.label)}
-            </Button>
-          ))}
+          {choices.map((choice, i) =>
+            choice.record === true ? (
+              <RecordChoice key={`${i}-${choice.nextNodeId}`} choice={choice} />
+            ) : (
+              <Button
+                key={`${i}-${choice.nextNodeId}`}
+                variant="outline"
+                className="h-auto w-full justify-start py-2.5 text-left text-sm whitespace-normal"
+                onClick={() => choose(choice)}
+              >
+                {text(choice.label)}
+              </Button>
+            ),
+          )}
         </motion.div>
       </DojoPanel>
     );
@@ -167,17 +173,55 @@ export function ChoiceFooter({
       className="sticky bottom-0 z-30 space-y-2 border-t bg-white/95 p-3 backdrop-blur"
     >
       <p className="text-xs font-medium text-muted-foreground">{t("thread.prompt")}</p>
-      {choices.map((choice, i) => (
-        <Button
-          key={`${i}-${choice.nextNodeId}`}
-          variant="outline"
-          className="h-auto w-full justify-start py-2.5 text-left text-[15px] whitespace-normal"
-          onClick={() => choose(choice)}
-        >
-          {text(choice.label)}
-        </Button>
-      ))}
+      {choices.map((choice, i) =>
+        choice.record === true ? (
+          <RecordChoice key={`${i}-${choice.nextNodeId}`} choice={choice} />
+        ) : (
+          <Button
+            key={`${i}-${choice.nextNodeId}`}
+            variant="outline"
+            className="h-auto w-full justify-start py-2.5 text-left text-[15px] whitespace-normal"
+            onClick={() => choose(choice)}
+          >
+            {text(choice.label)}
+          </Button>
+        ),
+      )}
     </motion.div>
+  );
+}
+
+/**
+ * A `record` choice: the glowing mic. A tap records 10 seconds and sends them to the voice
+ * server, so a `live` voice note plays the script in the speaker's own voice; without a server,
+ * it plays its recorded file. Ctrl+Shift+Enter records 10 seconds, keeps nothing, and moves on.
+ */
+function RecordChoice({ choice }: { choice: Choice }) {
+  const choose = useRunStore((s) => s.choose);
+  const status = useLiveVoice((s) => s.status);
+  const clone = useLiveVoice((s) => s.clone);
+  const clear = useLiveVoice((s) => s.clear);
+  const t = useT();
+  const text = useText();
+
+  const done = async (mode: RecordMode, audio: Blob | null) => {
+    if (mode === "any" && audio !== null) await clone(audio);
+    else clear();
+    choose(choice);
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-1 py-1">
+      <p className="text-sm font-medium">{text(choice.label)}</p>
+      <p className="text-center text-xs text-muted-foreground">{t("mic.consent")}</p>
+      {status === "cloning" ? (
+        <p className="py-6 text-sm font-medium" aria-live="polite">
+          {t("mic.cloning")}
+        </p>
+      ) : (
+        <MicRecorder onDone={(mode, audio) => void done(mode, audio)} />
+      )}
+    </div>
   );
 }
 
