@@ -409,7 +409,7 @@ export const LiveCallNodeSchema = z.strictObject({
   }),
   /** The voice agent: who it plays and how the call goes. English, never shown to the player. */
   agent: z.strictObject({
-    /** A Gemini prebuilt voice, e.g. "Orus". */
+    /** A Gemini prebuilt voice, e.g. "Orus". On ElevenLabs every caller uses `ELEVENLABS_VOICE_ID`. */
     voice: z.string().min(1),
     /** Who the caller is and how they talk. */
     character: AgentText,

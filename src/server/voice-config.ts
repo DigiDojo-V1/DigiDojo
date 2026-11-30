@@ -1,4 +1,7 @@
-/** Whether live voice calls (Gemini) are on, and which models. Free of server-only imports so tests can use it. */
+/**
+ * Whether live voice calls are on, which provider runs them (Gemini Live or ElevenLabs Agents),
+ * and which models. Free of server-only imports so tests can use it.
+ */
 
 export const DEFAULT_VOICE_MODELS = {
   /** Real-time voice for the caller. */
@@ -7,17 +10,48 @@ export const DEFAULT_VOICE_MODELS = {
   judge: "gemini-3.5-flash-lite",
 } as const;
 
-export function voiceStatus(
-  env: Record<string, string | undefined>,
-): { on: true } | { off: string } {
+/** ElevenLabs Agents defaults. The voice is "Vasanth - Clear and Natural" (Indian English, male). */
+export const DEFAULT_ELEVENLABS = {
+  voiceId: "mZO7j3iU8BBwauLBkYSi",
+  /** The agent's brain: fast enough for natural turn-taking. */
+  llm: "gemini-3.5-flash",
+  /** Low-latency, multilingual (English and Hindi). */
+  ttsModel: "eleven_flash_v2_5",
+} as const;
+
+export type VoiceProvider = "gemini" | "elevenlabs";
+
+type Env = Record<string, string | undefined>;
+
+const isOn = (value: string | undefined) => (value ?? "").trim().toLowerCase() === "on";
+
+/** `VOICE_ELEVENLABS=on` moves live calls (and their review) off Gemini entirely. */
+export function voiceProvider(env: Env): VoiceProvider {
+  return isOn(env.VOICE_ELEVENLABS) ? "elevenlabs" : "gemini";
+}
+
+export function voiceStatus(env: Env): { on: true } | { off: string } {
   if ((env.VOICE_AI ?? "on").trim().toLowerCase() === "off") return { off: "VOICE_AI is off" };
+  if (voiceProvider(env) === "elevenlabs") {
+    if (!env.ELEVENLABS_API_KEY)
+      return { off: "VOICE_ELEVENLABS is on but ELEVENLABS_API_KEY is not set" };
+    return { on: true };
+  }
   if (!env.GEMINI_API_KEY) return { off: "GEMINI_API_KEY is not set" };
   return { on: true };
 }
 
-export function voiceModelsFrom(env: Record<string, string | undefined>) {
+export function voiceModelsFrom(env: Env) {
   return {
     live: env.GEMINI_LIVE_MODEL || DEFAULT_VOICE_MODELS.live,
     judge: env.GEMINI_JUDGE_MODEL || DEFAULT_VOICE_MODELS.judge,
+  };
+}
+
+export function elevenLabsSettingsFrom(env: Env) {
+  return {
+    voiceId: env.ELEVENLABS_VOICE_ID || DEFAULT_ELEVENLABS.voiceId,
+    llm: env.ELEVENLABS_LLM || DEFAULT_ELEVENLABS.llm,
+    ttsModel: env.ELEVENLABS_TTS_MODEL || DEFAULT_ELEVENLABS.ttsModel,
   };
 }

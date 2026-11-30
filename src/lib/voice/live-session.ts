@@ -4,47 +4,25 @@ import {
   type LiveServerMessage,
   type Session,
 } from "@google/genai";
-import type { LiveConfig } from "@/server/call-api";
 import { toSdkConfig } from "./sdk-config";
+import type { GeminiToken, LiveSessionHandlers, ToolCall, VoiceSession } from "./session";
 
 /**
  * One Gemini Live session, connected straight from the browser with a single-use token from
  * `/api/call/token`. Turns server messages into plain callbacks.
  */
 
-export interface ToolCall {
-  id: string;
-  name: string;
-  args: Record<string, unknown>;
-}
-
-export interface LiveSessionHandlers {
-  /** Setup finished: safe to send audio. */
-  onReady(): void;
-  onAudio(base64: string): void;
-  /** The player talked over the caller: stop playback. */
-  onInterrupted(): void;
-  onCallerText(text: string): void;
-  onPlayerText(text: string): void;
-  /** The caller finished a turn. */
-  onTurnComplete(): void;
-  onToolCall(call: ToolCall): void;
-  onClose(reason: string): void;
-}
-
-export interface TokenResponse {
-  token: string;
-  model: string;
-  config: LiveConfig;
-}
-
-export class LiveSession {
+export class LiveSession implements VoiceSession {
   private session: Session | null = null;
   private closed = false;
 
-  constructor(private readonly handlers: LiveSessionHandlers) {}
+  constructor(
+    private readonly token: GeminiToken,
+    private readonly handlers: LiveSessionHandlers,
+  ) {}
 
-  async connect({ token, model, config }: TokenResponse): Promise<void> {
+  async connect(): Promise<void> {
+    const { token, model, config } = this.token;
     const ai = new GoogleGenAI({ apiKey: token, httpOptions: { apiVersion: "v1beta" } });
     this.session = await ai.live.connect({
       model,
@@ -96,7 +74,6 @@ export class LiveSession {
     this.session?.sendRealtimeInput({ text });
   }
 
-  /** Answer a tool call. `silent` adds it to the context without making the caller speak. */
   respond(call: ToolCall, response: Record<string, unknown>, silent: boolean): void {
     if (this.closed) return;
     this.session?.sendToolResponse({

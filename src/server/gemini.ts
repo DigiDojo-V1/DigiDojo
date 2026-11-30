@@ -1,11 +1,12 @@
 import "server-only";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { toSdkConfig } from "@/lib/voice/sdk-config";
-import type { JsonJudge, TokenMinter } from "./call-api";
-import { voiceModelsFrom, voiceStatus } from "./voice-config";
+import { geminiMinter, type JsonJudge, type TokenMinter } from "./call-api";
+import { voiceModelsFrom, voiceProvider, voiceStatus } from "./voice-config";
 
 /**
- * Gemini for live voice calls. Off unless `GEMINI_API_KEY` is set (and `VOICE_AI` isn't "off").
+ * Gemini for live voice calls. Off unless `GEMINI_API_KEY` is set (and `VOICE_AI` isn't "off"),
+ * and off while `VOICE_ELEVENLABS=on` hands calls to ElevenLabs.
  * The API key stays on the server: browsers get a short-lived, single-use token locked to one
  * call's config, and talk to the Live API directly with it.
  */
@@ -13,7 +14,6 @@ import { voiceModelsFrom, voiceStatus } from "./voice-config";
 interface Voice {
   minter: TokenMinter;
   judge: JsonJudge;
-  models: { live: string; judge: string };
 }
 
 let cached: Voice | null | undefined;
@@ -21,7 +21,7 @@ let cached: Voice | null | undefined;
 export function getVoice(): Voice | null {
   if (cached !== undefined) return cached;
   const status = voiceStatus(process.env);
-  if ("off" in status) {
+  if ("off" in status || voiceProvider(process.env) !== "gemini") {
     cached = null;
     return cached;
   }
@@ -33,25 +33,22 @@ export function getVoice(): Voice | null {
   const models = voiceModelsFrom(process.env);
 
   cached = {
-    models,
-    minter: {
-      async mint({ model, config, expireMinutes }) {
-        const now = Date.now();
-        const token = await ai.authTokens.create({
-          config: {
-            uses: 1,
-            expireTime: new Date(now + expireMinutes * 60_000).toISOString(),
-            newSessionExpireTime: new Date(now + 2 * 60_000).toISOString(),
-            liveConnectConstraints: { model, config: toSdkConfig(config) },
-            // Lock every field set above, so the token can't run any other prompt.
-            lockAdditionalFields: [],
-            httpOptions: { apiVersion: "v1beta" },
-          },
-        });
-        if (token.name === undefined) throw new Error("no token returned");
-        return token.name;
-      },
-    },
+    minter: geminiMinter(models.live, async ({ model, config, expireMinutes }) => {
+      const now = Date.now();
+      const token = await ai.authTokens.create({
+        config: {
+          uses: 1,
+          expireTime: new Date(now + expireMinutes * 60_000).toISOString(),
+          newSessionExpireTime: new Date(now + 2 * 60_000).toISOString(),
+          liveConnectConstraints: { model, config: toSdkConfig(config) },
+          // Lock every field set above, so the token can't run any other prompt.
+          lockAdditionalFields: [],
+          httpOptions: { apiVersion: "v1beta" },
+        },
+      });
+      if (token.name === undefined) throw new Error("no token returned");
+      return token.name;
+    }),
     judge: {
       async generateJson({ system, prompt, schema, timeoutMs }) {
         const controller = new AbortController();
