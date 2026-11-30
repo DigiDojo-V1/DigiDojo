@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } 
 import { cn } from "@/lib/utils";
 import {
   MARK_SIZE,
+  ORBIT_ARC_SHARE,
   ORBIT_DOT_RADIUS,
   ORBIT_STROKE,
   ORBIT_TIP,
@@ -70,9 +71,10 @@ function measure(): Viewport {
 
 /** The header logo's orbit: its SVG parts, and where it sits on screen. */
 interface Mark {
-  path: SVGPathElement;
-  dot: SVGCircleElement;
-  /** The orbit's length in the logo's own units. */
+  /** The orbit's far and near halves are separate copies of the same ellipse. */
+  paths: SVGPathElement[];
+  dots: SVGCircleElement[];
+  /** The whole ellipse's length in the logo's own units. */
   length: number;
   anchors: LogoAnchors | null;
   /** The last state written, so unchanged frames don't touch the DOM. */
@@ -80,10 +82,12 @@ interface Mark {
 }
 
 function findMark(el: SVGSVGElement | null): Mark | null {
-  const path = el?.querySelector<SVGPathElement>("[data-orbit]");
-  const dot = el?.querySelector<SVGCircleElement>("[data-orbit-dot]");
-  if (!el || !path || !dot) return null;
-  const mark: Mark = { path, dot, length: path.getTotalLength(), anchors: null, shown: "" };
+  if (!el) return null;
+  const paths = Array.from(el.querySelectorAll<SVGPathElement>("[data-orbit]"));
+  const dots = Array.from(el.querySelectorAll<SVGCircleElement>("[data-orbit-dot]"));
+  if (paths.length === 0) return null;
+  const length = paths[0].getTotalLength();
+  const mark: Mark = { paths, dots, length, anchors: null, shown: "" };
   measureMark(el, mark);
   return mark;
 }
@@ -101,33 +105,49 @@ function measureMark(el: SVGSVGElement, mark: Mark) {
     tip: { x: rect.left + ORBIT_TIP.x * k, y: rect.top + ORBIT_TIP.y * k },
     heading: ORBIT_TIP_HEADING,
     clear: { x: lockup.right + 22, y: Math.max(5, rect.top - 8) },
-    orbitLength: mark.length * k,
+    orbitLength: mark.length * ORBIT_ARC_SHARE * k,
     stroke: ORBIT_STROKE * k,
     dotRadius: ORBIT_DOT_RADIUS * k,
   };
 }
 
-/** Shows the part of the thread that's inside the logo. */
-function showOrbit(mark: Mark, orbit: OrbitState) {
-  const from = clamp(orbit.from);
-  const span = Math.max(0, clamp(orbit.to) - from);
-  const dotKey = orbit.dot ? `${orbit.dot.at.toFixed(4)} ${orbit.dot.size.toFixed(3)}` : "-";
+/**
+ * Shows the part of the thread that's inside the logo. `spin` (in laps) carries it on round
+ * the whole ellipse, the way it came in.
+ */
+function showOrbit(mark: Mark, orbit: OrbitState, spin: number) {
+  // Orbit fractions (of the shown arc) → fractions of the whole ellipse, turned by the spin.
+  const lap = (f: number) => f * ORBIT_ARC_SHARE - spin;
+  const from = lap(clamp(orbit.from));
+  const span = Math.max(0, clamp(orbit.to) - clamp(orbit.from)) * ORBIT_ARC_SHARE;
+  const dotKey = orbit.dot ? `${lap(orbit.dot.at).toFixed(4)} ${orbit.dot.size.toFixed(3)}` : "-";
   const key = `${from.toFixed(4)} ${span.toFixed(4)} ${dotKey}`;
   if (key === mark.shown) return;
   mark.shown = key;
-  const { path, dot } = mark;
-  // A zero-length dash with round caps would still paint a dot, so hide it instead.
-  path.style.visibility = span > 0.001 ? "visible" : "hidden";
-  path.style.strokeDasharray = `${span} 2`;
-  path.style.strokeDashoffset = `${-from}`;
-  if (orbit.dot && orbit.dot.size > 0.001) {
-    const p = path.getPointAtLength(clamp(orbit.dot.at) * mark.length);
-    dot.setAttribute("cx", p.x.toFixed(2));
-    dot.setAttribute("cy", p.y.toFixed(2));
-    dot.setAttribute("r", (ORBIT_DOT_RADIUS * orbit.dot.size).toFixed(2));
-  } else {
-    dot.setAttribute("r", "0");
+  for (const path of mark.paths) {
+    // A zero-length dash with round caps would still paint a dot, so hide it instead.
+    path.style.visibility = span > 0.001 ? "visible" : "hidden";
+    // One dash per lap, so it wraps round the closed ellipse.
+    path.style.strokeDasharray = `${span} ${1 - span}`;
+    path.style.strokeDashoffset = `${-from}`;
   }
+  const at = orbit.dot && orbit.dot.size > 0.001 ? orbit.dot : null;
+  const p = at ? mark.paths[0].getPointAtLength((((lap(at.at) % 1) + 1) % 1) * mark.length) : null;
+  for (const dot of mark.dots) {
+    if (at && p) {
+      dot.setAttribute("cx", p.x.toFixed(2));
+      dot.setAttribute("cy", p.y.toFixed(2));
+      dot.setAttribute("r", (ORBIT_DOT_RADIUS * at.size).toFixed(2));
+    } else {
+      dot.setAttribute("r", "0");
+    }
+  }
+}
+
+/** Laps done `time` seconds after the line got home, easing up to full speed. */
+function lapsAt(time: number): number {
+  const { period, rampUp } = TETHER.spin;
+  return (time - rampUp * (1 - Math.exp(-time / rampUp))) / period;
 }
 
 function updateNode(node: RegisteredNode, frame: Frame) {
@@ -258,16 +278,30 @@ export function Landing() {
     let lastNow = start;
     // Linear progress of the flight home; eased when drawn.
     let home = 0;
+    // Once home, how long it has been circling, and how many laps that makes.
+    let spinTime = 0;
+    let spin = 0;
     const tick = (now: number) => {
       lenis.raf(now);
       const u = lenis.limit > 0 ? clamp(lenis.scroll / lenis.limit) : 0;
       const camZ = TIMELINE.uToZ(u);
       const dt = Math.min(0.1, Math.max(0, now - lastNow) / 1000);
       lastNow = now;
-      home =
-        camZ >= TETHER.homeZ
-          ? Math.min(1, home + dt / TETHER.homeIn)
-          : Math.max(0, home - dt / TETHER.homeOut);
+      if (camZ >= TETHER.homeZ) {
+        home = Math.min(1, home + dt / TETHER.homeIn);
+        if (home >= 1) {
+          spinTime += dt;
+          spin = lapsAt(spinTime);
+        }
+      } else if (spin > 0) {
+        // Leaving: finish the lap at cruising speed, then the line can slide back out.
+        const rest = Math.ceil(spin - 1e-6);
+        spin = Math.min(rest, spin + dt / TETHER.spin.windDown);
+        if (spin >= rest) spin = 0;
+        spinTime = 0;
+      } else {
+        home = Math.max(0, home - dt / TETHER.homeOut);
+      }
       const frame: Frame = { camZ, u, vp, now };
 
       for (const node of nodesRef.current.values()) updateNode(node, frame);
@@ -292,7 +326,6 @@ export function Landing() {
         anchors: mark?.anchors ?? null,
         intro: {
           dot: phase(t, intro.dot),
-          orbit: phase(t, intro.orbit),
           head: phase(t, intro.head),
           tail: phase(t, intro.tail),
           settle: phase(t, intro.settle),
@@ -300,7 +333,7 @@ export function Landing() {
         // The tail sets off a beat after the head, so the line gathers itself up as it goes.
         home: { head: easeInOutCubic(home), tail: easeInOutCubic((home - 0.1) / 0.9) },
       });
-      if (mark) showOrbit(mark, orbit);
+      if (mark) showOrbit(mark, orbit, spin);
       for (const fn of listenersRef.current) fn(frame);
       raf = requestAnimationFrame(tick);
     };

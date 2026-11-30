@@ -92,8 +92,6 @@ export interface ThreadDrawState {
   intro: {
     /** The dot appearing in the logo. */
     dot: number;
-    /** The orbit drawing in behind it. */
-    orbit: number;
     /** The line's head and tail travelling out into the scene. */
     head: number;
     tail: number;
@@ -142,8 +140,8 @@ function drawFree(ctx: CanvasRenderingContext2D, state: ThreadDrawState, rgb: st
 
 /**
  * The load: path = orbit → tether (tip to the thread's root) → thread (root to lead dot). The
- * orbit draws in, then the whole line slides along the path until its tail waits off-screen on
- * the tether and its head is the lead dot.
+ * head draws the orbit from its dot and carries on out of the tip in one stroke; the tail
+ * follows until it waits off-screen on the tether and the head is the lead dot.
  */
 function drawLaunch(
   ctx: CanvasRenderingContext2D,
@@ -160,7 +158,7 @@ function drawLaunch(
   ];
   const total = orbit + length(segments);
 
-  const head = intro.head > 0 ? lerp(orbit, total, intro.head) : orbit * intro.orbit;
+  const head = total * intro.head;
   const tail = (orbit + tether.restAt) * intro.tail;
 
   const end = strokeRange(ctx, segments, tail - orbit, head - orbit, rgb);

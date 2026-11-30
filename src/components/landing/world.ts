@@ -95,14 +95,15 @@ export const TETHER = {
   homeZ: Z.finale - 0.12,
   /** The load, as [start, duration] pairs. */
   intro: {
-    /** The orbit's dot appears, then the orbit draws in behind it. */
-    dot: [0.25, 0.45],
-    orbit: [0.4, 0.8],
-    /** A beat to read the logo, then the head leads out and the tail follows. */
-    head: [1.6, 2.6],
-    tail: [1.85, 2.45],
-    settle: [4.2, 0.8],
+    /** The orbit's dot appears as the title starts to rise. */
+    dot: [0.05, 0.3],
+    /** The head draws the orbit and carries straight on out of its tip; the tail follows. */
+    head: [0.15, 2.5],
+    tail: [0.5, 2.25],
+    settle: [2.7, 0.8],
   },
+  /** Once home, the line circles the logo: one lap per `period`, easing up to speed. */
+  spin: { period: 3.2, rampUp: 0.9, windDown: 1.1 },
   /** How long the flight home takes, and its quicker rewind if you scroll back up. */
   homeIn: 2.6,
   homeOut: 1,
