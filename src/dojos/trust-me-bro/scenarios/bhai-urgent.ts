@@ -10,7 +10,11 @@ const SCAMMER = {
   name: { en: "+91 97384 21065", hinglish: "+91 97384 21065" },
   subtitle: "online",
 };
-const ARJUN = { name: { en: "Arjun", hinglish: "Arjun" }, subtitle: "last seen today at 14:02" };
+const ARJUN = {
+  name: { en: "Arjun", hinglish: "Arjun" },
+  subtitle: "last seen today at 2:02 pm",
+  avatar: "/dojos/trust-me-bro/arjun.jpg",
+};
 
 export const bhaiUrgent = defineScenario({
   id: "bhai-urgent",

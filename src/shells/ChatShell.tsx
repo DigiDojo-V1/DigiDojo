@@ -32,6 +32,13 @@ import {
   isGroupChat,
 } from "./telegram/parts";
 import { SimulationBar } from "./SimulationBar";
+import { WHATSAPP_FONT, WHATSAPP_WALLPAPER } from "./whatsapp/brand";
+import {
+  WhatsAppMessages,
+  WhatsAppMobileComposer,
+  WhatsAppMobileHeader,
+  isGroupChat as isWhatsAppGroup,
+} from "./whatsapp/parts";
 import type { AsidePane, ShellProps } from "./types";
 
 export type { ChatTheme } from "./chat-parts";
@@ -101,8 +108,18 @@ export function ChatShell({
   const cards = t.layout === "cards";
   const instagram = theme === "instagram";
   const telegram = theme === "telegram";
+  const whatsapp = theme === "whatsapp";
   const header = instagram ? (
     <InstagramMobileHeader contact={contact} backHref={backHref} onContactClick={onContactClick} />
+  ) : whatsapp ? (
+    <WhatsAppMobileHeader
+      contact={contact}
+      group={isWhatsAppGroup(messages)}
+      typing={typing}
+      typingSender={typingSender}
+      backHref={backHref}
+      onContactClick={onContactClick}
+    />
   ) : telegram ? (
     <TelegramMobileHeader
       contact={contact}
@@ -149,8 +166,17 @@ export function ChatShell({
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className={cn("flex min-h-dvh flex-col lg:min-h-full", telegram ? "bg-fixed" : t.wallpaper)}
-        style={telegram ? TELEGRAM_WALLPAPER : undefined}
+        className={cn(
+          "flex min-h-dvh flex-col lg:min-h-full",
+          telegram || whatsapp ? "bg-fixed" : t.wallpaper,
+        )}
+        style={
+          telegram
+            ? TELEGRAM_WALLPAPER
+            : whatsapp
+              ? { ...WHATSAPP_WALLPAPER, ...WHATSAPP_FONT }
+              : undefined
+        }
       >
         <div className="sticky top-0 z-40">
           <SimulationBar />
@@ -166,10 +192,26 @@ export function ChatShell({
           <div
             className={cn(
               "flex flex-1 flex-col px-3 pt-4 pb-3",
-              cards ? "gap-3" : instagram ? "gap-1" : telegram ? "gap-0 px-2" : "gap-1.5",
+              cards
+                ? "gap-3"
+                : instagram
+                  ? "gap-1"
+                  : telegram
+                    ? "gap-0 px-2"
+                    : whatsapp
+                      ? "gap-0 px-2 pt-2"
+                      : "gap-1.5",
             )}
           >
-            {telegram ? (
+            {whatsapp ? (
+              <WhatsAppMessages
+                contact={contact}
+                messages={messages}
+                typing={typing}
+                hint={hint}
+                transition={transition}
+              />
+            ) : telegram ? (
               <TelegramMessages
                 contact={contact}
                 messages={messages}
@@ -236,6 +278,7 @@ export function ChatShell({
 
         {instagram && footer === undefined && pane === "messages" && <InstagramMobileComposer />}
         {telegram && footer === undefined && pane === "messages" && <TelegramMobileComposer />}
+        {whatsapp && footer === undefined && pane === "messages" && <WhatsAppMobileComposer />}
         {footer}
         <div ref={endRef} />
       </div>

@@ -15,6 +15,8 @@ export interface VoiceNoteTone {
   idle: string;
   /** Length and "Transcript" label. */
   muted: string;
+  /** WhatsApp layout only: the round knob that marks how far it has played. */
+  knob?: string;
 }
 
 const BAR_COUNT = 30;
@@ -57,6 +59,9 @@ export function VoiceNote({
   speech,
   transcript,
   tone,
+  look = "default",
+  avatar,
+  avatarSide = "left",
 }: {
   id: string;
   durationSec: number;
@@ -67,6 +72,12 @@ export function VoiceNote({
   /** The highlightable transcript. */
   transcript: ReactNode;
   tone: VoiceNoteTone;
+  /** "whatsapp": the sender's photo beside a bare play icon, a knob on the waveform, and the
+   * length under it. */
+  look?: "default" | "whatsapp";
+  /** WhatsApp layout only: the sender's photo with its mic badge. */
+  avatar?: ReactNode;
+  avatarSide?: "left" | "right";
 }) {
   const t = useT();
   const [playing, setPlaying] = useState(false);
@@ -177,6 +188,79 @@ export function VoiceNote({
     playing || elapsed > 0 ? elapsed / 1000 : totalMs > 0 ? totalMs / 1000 : durationSec,
   );
 
+  const icon = loading ? (
+    <Loader2 className="size-4 animate-spin" aria-hidden />
+  ) : playing ? (
+    <Square className="size-3.5 fill-current" aria-hidden />
+  ) : (
+    <Play className="ml-0.5 size-4 fill-current" aria-hidden />
+  );
+  const transcriptLine = (
+    <div className="flex items-start gap-1.5">
+      <Mic className={cn("mt-0.5 size-3.5 shrink-0", tone.muted)} aria-hidden />
+      <div className="min-w-0 text-[14px] leading-snug">
+        <span className={cn("sr-only")}>{t("voice.transcript")}: </span>
+        <span className="italic">{transcript}</span>
+      </div>
+    </div>
+  );
+
+  if (look === "whatsapp") {
+    return (
+      <div className="flex w-[17rem] max-w-full flex-col gap-1">
+        <div
+          className={cn("flex items-center gap-2", avatarSide === "right" && "flex-row-reverse")}
+        >
+          {avatar}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={busy ? stop : play}
+              aria-label={busy ? t("voice.stop") : t("voice.play")}
+              aria-busy={loading}
+              className={cn(
+                "flex size-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 [&_svg]:size-5",
+                tone.button,
+              )}
+            >
+              {icon}
+            </button>
+            <div className="relative mb-3 min-w-0 flex-1">
+              <div
+                className="relative flex h-7 items-center gap-[2px]"
+                role="img"
+                aria-label={t("voice.label")(formatVoiceLength(durationSec))}
+              >
+                {bars.map((height, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "w-[2.5px] flex-1 rounded-full transition-colors",
+                      (i + 0.5) / bars.length <= progress ? tone.played : tone.idle,
+                    )}
+                    style={{ height: `${Math.max(12, height * 85)}%` }}
+                  />
+                ))}
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full",
+                    tone.knob ?? tone.played,
+                  )}
+                  style={{ left: `${progress * 100}%` }}
+                />
+              </div>
+              <span className={cn("absolute top-full left-0 text-[11px] tabular-nums", tone.muted)}>
+                {length}
+              </span>
+            </div>
+          </div>
+        </div>
+        {transcriptLine}
+      </div>
+    );
+  }
+
   return (
     <div className="flex w-[15.5rem] max-w-full flex-col gap-1.5">
       <div className="flex items-center gap-2.5">
@@ -190,13 +274,7 @@ export function VoiceNote({
             tone.button,
           )}
         >
-          {loading ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
-          ) : playing ? (
-            <Square className="size-3.5 fill-current" aria-hidden />
-          ) : (
-            <Play className="ml-0.5 size-4 fill-current" aria-hidden />
-          )}
+          {icon}
         </button>
         <div
           className="flex h-8 min-w-0 flex-1 items-center gap-[2px]"
@@ -218,13 +296,7 @@ export function VoiceNote({
           {length}
         </span>
       </div>
-      <div className="flex items-start gap-1.5">
-        <Mic className={cn("mt-0.5 size-3.5 shrink-0", tone.muted)} aria-hidden />
-        <div className="min-w-0 text-[14px] leading-snug">
-          <span className={cn("sr-only")}>{t("voice.transcript")}: </span>
-          <span className="italic">{transcript}</span>
-        </div>
-      </div>
+      {transcriptLine}
     </div>
   );
 }
