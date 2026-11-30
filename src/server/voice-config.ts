@@ -2,6 +2,7 @@
  * Whether live voice calls are on, which provider runs them (Gemini Live or ElevenLabs Agents),
  * and which models. Free of server-only imports so tests can use it.
  */
+import type { Locale } from "@/i18n/locale";
 
 export const DEFAULT_VOICE_MODELS = {
   /** Real-time voice for the caller. */
@@ -15,8 +16,11 @@ export const DEFAULT_ELEVENLABS = {
   voiceId: "mZO7j3iU8BBwauLBkYSi",
   /** The agent's brain: fast enough for natural turn-taking. */
   llm: "gemini-3.5-flash",
-  /** Low-latency, multilingual (English and Hindi). */
-  ttsModel: "eleven_flash_v2_5",
+  /**
+   * Low-latency speech, per call language. ElevenLabs only lets English agents use the v2
+   * turbo or flash models; Hinglish calls (agent language "hi") need a multilingual one.
+   */
+  ttsModel: { en: "eleven_flash_v2", hinglish: "eleven_flash_v2_5" },
 } as const;
 
 export type VoiceProvider = "gemini" | "elevenlabs";
@@ -52,6 +56,9 @@ export function elevenLabsSettingsFrom(env: Env) {
   return {
     voiceId: env.ELEVENLABS_VOICE_ID || DEFAULT_ELEVENLABS.voiceId,
     llm: env.ELEVENLABS_LLM || DEFAULT_ELEVENLABS.llm,
-    ttsModel: env.ELEVENLABS_TTS_MODEL || DEFAULT_ELEVENLABS.ttsModel,
+    ttsModel: {
+      en: env.ELEVENLABS_TTS_MODEL_EN || DEFAULT_ELEVENLABS.ttsModel.en,
+      hinglish: env.ELEVENLABS_TTS_MODEL_HINGLISH || DEFAULT_ELEVENLABS.ttsModel.hinglish,
+    } satisfies Record<Locale, string>,
   };
 }
