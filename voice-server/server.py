@@ -29,6 +29,8 @@ SEED_VC = HERE / "seed-vc"
 SCRIPT = HERE.parent / "scripts" / "voice-clone" / "bohot-urgent-performance.wav"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 DIFFUSION_STEPS = os.environ.get("VOICE_STEPS", "30")
+# Off by default: nothing is kept. Set to a folder to keep a copy of every clone.
+SAVE_DIR = os.environ.get("VOICE_SAVE_DIR", "")
 
 
 def find_ffmpeg() -> str:
@@ -111,6 +113,12 @@ async def clone(audio: UploadFile = File(...)):
         result = next(out_dir.glob("*.wav"), None)
         if result is None:
             raise HTTPException(500, "no audio came out")
+        if SAVE_DIR:
+            # Opt-in only (VOICE_SAVE_DIR): keep a copy so the presenter can replay a clone later.
+            Path(SAVE_DIR).mkdir(parents=True, exist_ok=True)
+            kept = Path(SAVE_DIR) / time.strftime("clone-%Y%m%d-%H%M%S.wav")
+            shutil.copyfile(result, kept)
+            print(f"saved a copy to {kept}", file=sys.stderr)
         return FileResponse(
             result,
             media_type="audio/wav",
