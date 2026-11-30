@@ -75,6 +75,8 @@ export interface LandingEngine {
   scrollToZ(z: number, opts?: { immediate?: boolean }): void;
   /** Pause scrolling while an overlay (menu, sources) is open. */
   lock(locked: boolean): void;
+  /** The header logo the thread is tied to (null when it unmounts). */
+  setMark(el: SVGSVGElement | null): void;
 }
 
 const EngineContext = createContext<LandingEngine | null>(null);

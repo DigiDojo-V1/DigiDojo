@@ -2,7 +2,8 @@
 
 import { ArrowRight, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DojoMark } from "@/components/brand/DojoMark";
 import { useT } from "@/i18n/hooks";
 import { EntranceLink } from "./EntranceLink";
 import { useEngine, useFrame } from "./engine";
@@ -33,6 +34,13 @@ export function LandingHeader() {
   const [open, setOpen] = useState(false);
   const currentRef = useRef(0);
   const [current, setCurrent] = useState(0);
+  const markRef = useRef<SVGSVGElement>(null);
+
+  // The landing's thread lives in this logo's orbit: it leaves on load and comes back at the end.
+  useLayoutEffect(() => {
+    engine.setMark(markRef.current);
+    return () => engine.setMark(null);
+  }, [engine]);
 
   useFrame(({ camZ }) => {
     const index = currentSection(camZ);
@@ -78,8 +86,9 @@ export function LandingHeader() {
         <button
           type="button"
           onClick={() => go(SECTIONS[0].z)}
-          className={`${DISPLAY} pointer-events-auto tap-target text-lg leading-none tracking-[0.06em] uppercase`}
+          className={`${DISPLAY} pointer-events-auto tap-target flex items-center gap-2 text-lg leading-none tracking-[0.06em] uppercase`}
         >
+          <DojoMark ref={markRef} intro={!engine.isStatic} className="size-8" />
           {t("landing.brand")}
         </button>
       </header>
@@ -114,7 +123,10 @@ export function LandingHeader() {
                   <X className="size-4" />
                   {t("landing.menu.close")}
                 </button>
-                <span className={`${DISPLAY} text-lg leading-none tracking-[0.06em] uppercase`}>
+                <span
+                  className={`${DISPLAY} flex items-center gap-2 text-lg leading-none tracking-[0.06em] uppercase`}
+                >
+                  <DojoMark className="size-8" />
                   {t("landing.brand")}
                 </span>
               </div>
