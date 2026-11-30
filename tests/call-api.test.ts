@@ -1,28 +1,33 @@
 import { describe, expect, it, vi } from "vitest";
 import { getScenario } from "@/dojos/registry";
 import {
+  geminiMinter,
   handleCallReport,
   handleCallToken,
+  type CallToMint,
   type JsonJudge,
   type TokenMinter,
 } from "@/server/call-api";
-import { callJudgePrompt, signalMeaning } from "@/server/call-prompts";
-import { liveCallNode } from "@/engine/live-call";
+import { TokenResponseSchema } from "@/lib/voice/session";
+import { callJudgePrompt, callJudgeSchema, signalMeaning } from "@/server/call-prompts";
+import { liveCallNode, TTS_TEXT_RULE } from "@/engine/live-call";
 import { kycCall } from "@/dojos/authority/scenarios/kyc-call";
-import { voiceStatus } from "@/server/voice-config";
+import { elevenLabsAgentConfig, elevenLabsAgentName } from "@/server/elevenlabs-agent";
+import { strictJsonSchema } from "@/server/json-schema";
+import { elevenLabsSettingsFrom, voiceProvider, voiceStatus } from "@/server/voice-config";
 
 const ref = { dojoId: "authority", scenarioId: "kyc-call", nodeId: "kyc-call", locale: "en" };
 const allow = async () => true;
 const withinDailyCap = allow;
 
-function minter(): TokenMinter & { calls: unknown[] } {
+function minter(model = "live-model"): TokenMinter & { calls: unknown[] } {
   const calls: unknown[] = [];
   return {
     calls,
-    async mint(request) {
+    ...geminiMinter(model, async (request) => {
       calls.push(request);
       return "auth_tokens/abc";
-    },
+    }),
   };
 }
 
@@ -32,6 +37,82 @@ describe("voice switch", () => {
     expect(voiceStatus({})).toHaveProperty("off");
     expect(voiceStatus({ GEMINI_API_KEY: "k", VOICE_AI: "off" })).toHaveProperty("off");
   });
+
+  it("moves calls to ElevenLabs only when VOICE_ELEVENLABS is on, with its own key", () => {
+    expect(voiceProvider({})).toBe("gemini");
+    expect(voiceProvider({ VOICE_ELEVENLABS: "off" })).toBe("gemini");
+    expect(voiceProvider({ VOICE_ELEVENLABS: " ON " })).toBe("elevenlabs");
+    const on = { VOICE_ELEVENLABS: "on" };
+    expect(voiceStatus({ ...on, ELEVENLABS_API_KEY: "k" })).toEqual({ on: true });
+    // A Gemini key alone doesn't count once calls are on ElevenLabs.
+    expect(voiceStatus({ ...on, GEMINI_API_KEY: "k" })).toHaveProperty("off");
+    expect(voiceStatus({ ...on, ELEVENLABS_API_KEY: "k", VOICE_AI: "off" })).toHaveProperty("off");
+  });
+
+  it("voices every ElevenLabs caller as Vasanth unless overridden", () => {
+    expect(elevenLabsSettingsFrom({}).voiceId).toBe("mZO7j3iU8BBwauLBkYSi");
+    expect(elevenLabsSettingsFrom({ ELEVENLABS_VOICE_ID: "other" }).voiceId).toBe("other");
+  });
+});
+
+describe("ElevenLabs agent", () => {
+  const node = liveCallNode(kycCall, "kyc-call")!;
+  const settings = elevenLabsSettingsFrom({});
+
+  it("is built on the server from the call, with the voice and audio formats the browser uses", () => {
+    const config = elevenLabsAgentConfig(kycCall, node, "en", settings);
+    const { agent, tts, asr } = config.conversation_config;
+    expect(agent.prompt.prompt).toContain("Rohan Mehra");
+    expect(agent.prompt.prompt).toContain(TTS_TEXT_RULE);
+    expect(agent.prompt.prompt).not.toContain("Accent:");
+    expect(agent.first_message).toBe("");
+    expect(tts).toMatchObject({
+      voice_id: "mZO7j3iU8BBwauLBkYSi",
+      agent_output_audio_format: "pcm_24000",
+    });
+    expect(asr.user_input_audio_format).toBe("pcm_16000");
+    expect(config.platform_settings.auth.enable_auth).toBe(true);
+    const tools = agent.prompt.tools;
+    expect(tools.map((t) => t.name)).toEqual(["end_call", "trigger_event"]);
+    for (const tool of tools) {
+      expect(tool).toMatchObject({ type: "client", expects_response: false });
+      for (const property of Object.values(tool.parameters.properties)) {
+        expect(property).toHaveProperty("description");
+      }
+    }
+    expect(
+      elevenLabsAgentConfig(kycCall, node, "hinglish", settings).conversation_config.agent.language,
+    ).toBe("hi");
+  });
+
+  it("gets a new name whenever its config changes", () => {
+    const en = elevenLabsAgentConfig(kycCall, node, "en", settings);
+    const name = elevenLabsAgentName(kycCall, "kyc-call", "en", en);
+    expect(name).toMatch(/^digidojo-authority-kyc-call-kyc-call-en-[0-9a-f]{8}$/);
+    expect(elevenLabsAgentName(kycCall, "kyc-call", "en", en)).toBe(name);
+    const other = elevenLabsAgentConfig(kycCall, node, "en", { ...settings, voiceId: "x" });
+    expect(elevenLabsAgentName(kycCall, "kyc-call", "en", other)).not.toBe(name);
+  });
+});
+
+describe("OpenAI call judge schema", () => {
+  it("closes every object and requires all its properties", () => {
+    const node = liveCallNode(kycCall, "kyc-call")!;
+    const objects: Record<string, unknown>[] = [];
+    const walk = (value: unknown) => {
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (typeof value !== "object" || value === null) return;
+      const record = value as Record<string, unknown>;
+      if (record.type === "object") objects.push(record);
+      Object.values(record).forEach(walk);
+    };
+    walk(strictJsonSchema(callJudgeSchema(node)));
+    expect(objects.length).toBeGreaterThan(3);
+    for (const object of objects) {
+      expect(object.additionalProperties).toBe(false);
+      expect(object.required).toEqual(Object.keys(object.properties as object));
+    }
+  });
 });
 
 describe("POST /api/call/token", () => {
@@ -39,7 +120,6 @@ describe("POST /api/call/token", () => {
     const m = minter();
     const result = await handleCallToken(ref, {
       minter: m,
-      model: "live-model",
       allow,
       withinDailyCap,
       getScenario,
@@ -52,6 +132,7 @@ describe("POST /api/call/token", () => {
     };
     expect(body.token).toBe("auth_tokens/abc");
     expect(body.model).toBe("live-model");
+    expect(TokenResponseSchema.parse(body).provider).toBe("gemini");
     expect(body.config.systemInstruction.parts[0]!.text).toContain("Rohan Mehra");
     expect(body.config.speechConfig).toEqual({
       voiceConfig: { prebuiltVoiceConfig: { voiceName: "Orus" } },
@@ -62,10 +143,9 @@ describe("POST /api/call/token", () => {
 
   it("refuses when voice is off, for unknown calls and bad input", async () => {
     expect(
-      (await handleCallToken(ref, { minter: null, model: "", allow, withinDailyCap, getScenario }))
-        .status,
+      (await handleCallToken(ref, { minter: null, allow, withinDailyCap, getScenario })).status,
     ).toBe(503);
-    const deps = { minter: minter(), model: "m", allow, withinDailyCap, getScenario };
+    const deps = { minter: minter(), allow, withinDailyCap, getScenario };
     expect((await handleCallToken({ ...ref, nodeId: "kyc-open" }, deps)).status).toBe(404);
     expect((await handleCallToken({ ...ref, scenarioId: "nope" }, deps)).status).toBe(404);
     expect((await handleCallToken({ ...ref, extra: 1 }, deps)).status).toBe(400);
@@ -75,7 +155,6 @@ describe("POST /api/call/token", () => {
   it("is rate limited", async () => {
     const result = await handleCallToken(ref, {
       minter: minter(),
-      model: "m",
       allow: async () => false,
       withinDailyCap,
       getScenario,
@@ -87,7 +166,6 @@ describe("POST /api/call/token", () => {
     const m = minter();
     const result = await handleCallToken(ref, {
       minter: m,
-      model: "m",
       allow,
       withinDailyCap: async () => false,
       getScenario,
@@ -99,7 +177,7 @@ describe("POST /api/call/token", () => {
   it("spends the daily budget only on calls it will mint", async () => {
     let taken = 0;
     const counting = async () => (taken++, true);
-    const deps = { minter: minter(), model: "m", allow, withinDailyCap: counting, getScenario };
+    const deps = { minter: minter(), allow, withinDailyCap: counting, getScenario };
     await handleCallToken({ ...ref, extra: 1 }, deps);
     await handleCallToken({ ...ref, nodeId: "kyc-open" }, deps);
     await handleCallToken(ref, { ...deps, allow: async () => false });
@@ -107,6 +185,29 @@ describe("POST /api/call/token", () => {
     expect(taken).toBe(0);
     await handleCallToken(ref, deps);
     expect(taken).toBe(1);
+  });
+
+  it("hands an ElevenLabs minter the call itself and answers its signed URL", async () => {
+    const calls: CallToMint[] = [];
+    const elevenLabs: TokenMinter = {
+      async mint(call) {
+        calls.push(call);
+        return { provider: "elevenlabs", signedUrl: "wss://example.test/convai?token=t" };
+      },
+    };
+    const result = await handleCallToken(ref, {
+      minter: elevenLabs,
+      allow,
+      withinDailyCap,
+      getScenario,
+    });
+    expect(result).toEqual({
+      status: 200,
+      body: { provider: "elevenlabs", signedUrl: "wss://example.test/convai?token=t" },
+    });
+    expect(calls[0]).toMatchObject({ nodeId: "kyc-call", locale: "en", expireMinutes: 10 });
+    expect(calls[0]!.scenario.id).toBe("kyc-call");
+    expect(TokenResponseSchema.parse(result.body).provider).toBe("elevenlabs");
   });
 });
 

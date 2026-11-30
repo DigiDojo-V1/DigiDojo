@@ -21,6 +21,7 @@ import {
 import { capParts, fallbackReport, scoreConversation, sumParts } from "@/engine/call-score";
 import type { LiveCallNode, Scenario } from "@/engine/schema";
 import { LOCALES, type Locale } from "@/i18n/locale";
+import type { TokenResponse } from "@/lib/voice/session";
 import type { ApiResult } from "./flag-api";
 import { CALL_JUDGE_SYSTEM, callJudgePrompt, callJudgeSchema } from "./call-prompts";
 
@@ -29,9 +30,39 @@ import { CALL_JUDGE_SYSTEM, callJudgePrompt, callJudgeSchema } from "./call-prom
  * The server builds every prompt from scenario data: the client only names the call.
  */
 
+/** One call, as a minter needs it. */
+export interface CallToMint {
+  scenario: Scenario;
+  node: LiveCallNode;
+  nodeId: string;
+  locale: Locale;
+  expireMinutes: number;
+}
+
+/**
+ * Starts one call with the voice provider and answers what the browser needs to connect. The
+ * provider gets the whole config from the server, so the browser can't change the prompt.
+ */
 export interface TokenMinter {
-  /** A short-lived, single-use token locked to this model and config. */
-  mint(request: { model: string; config: LiveConfig; expireMinutes: number }): Promise<string>;
+  mint(call: CallToMint): Promise<TokenResponse>;
+}
+
+/** Gemini Live: a short-lived, single-use token locked to this model and the server's config. */
+export function geminiMinter(
+  model: string,
+  mintToken: (request: {
+    model: string;
+    config: LiveConfig;
+    expireMinutes: number;
+  }) => Promise<string>,
+): TokenMinter {
+  return {
+    async mint({ scenario, node, locale, expireMinutes }) {
+      const config = liveConfig(scenario, node, locale);
+      const token = await mintToken({ model, config, expireMinutes });
+      return { provider: "gemini", token, model, config };
+    },
+  };
 }
 
 export interface JsonJudge {
@@ -118,10 +149,10 @@ function logFailure(kind: string, error: unknown) {
   console.warn(`Call API ${kind}: ${message.slice(0, 300)}`);
 }
 
-/** A token for one live call. The token carries the whole config, so the client can't change it. */
+/** What the browser needs to connect one live call. The server fixes the whole config. */
 export async function handleCallToken(
   raw: unknown,
-  deps: CallApiDeps & { minter: TokenMinter | null; model: string },
+  deps: CallApiDeps & { minter: TokenMinter | null },
 ): Promise<ApiResult> {
   const parsed = TokenRequestSchema.safeParse(raw);
   if (!parsed.success) return bad(400, "bad request");
@@ -132,14 +163,15 @@ export async function handleCallToken(
   // Today's voice budget is spent: the call screen falls back to reply options, as with voice off.
   if (!(await deps.withinDailyCap())) return bad(503, "voice is off");
 
-  const config = liveConfig(call.scenario, call.node, parsed.data.locale);
   try {
-    const token = await deps.minter.mint({
-      model: deps.model,
-      config,
+    const body = await deps.minter.mint({
+      scenario: call.scenario,
+      node: call.node,
+      nodeId: parsed.data.nodeId,
+      locale: parsed.data.locale,
       expireMinutes: (call.node.maxMinutes ?? DEFAULT_MAX_MINUTES) + 4,
     });
-    return { status: 200, body: { token, model: deps.model, config } };
+    return { status: 200, body };
   } catch (error) {
     logFailure("token", error);
     return bad(502, "could not start the call");

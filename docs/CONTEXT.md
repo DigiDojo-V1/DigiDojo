@@ -22,11 +22,16 @@ Every dojo also contains at least one **legit** scenario (a real internship, a r
 ## 3. How a scenario works (the learning loop)
 
 0. **How to play (first scenario only, ~40 s).** A hands-on walkthrough in `src/engine/HowToPlay.tsx`: flag a practice message with the real sentence flagging and reason sheet, judge one genuine message and one scam ("not everything is a scam"), then see how a run is scored. Unlike the game it gives instant feedback. It shows once (`tutorialSeen` in persisted progress, cold runs included, since it teaches controls, not the scam) and can be replayed from the intro's "How to play" button.
-1. **Primer (optional, ~20 s).** The intro screen (`src/engine/ScenarioIntro.tsx`): one card with the scenario's title, **your situation** (`setup`; falls back to the primer `body`), three fixed instructions (play it out, flag what's suspicious knowing some messages are genuine, make your call) and a big Start button. The trick's `title`/`body` and `watchFor` stay in the data but are not shown. A **cold run** scenario skips the primer and any hints, to show players they are vulnerable.
+1. **Primer (optional, ~20 s).** The intro screen (`src/engine/ScenarioIntro.tsx`): one card with the scenario's title, **your situation** (`setup`; falls back to the primer `body`), three fixed instructions (play it out, flag what's suspicious knowing some messages are genuine, make your call) and a big Start button. The trick's `title`/`body` aren't shown here: they land in the debrief as "the trick revealed", after the player has lived it. `watchFor` stays in the data but is not shown. A **cold run** scenario skips the primer and any hints, to show players they are vulnerable.
 2. **Simulation (2 to 3 min).** Messages arrive in real time (typing indicator, delays) inside a fake app shell. The player **taps any sentence** that looks suspicious (nothing marks where the red flags are), or taps the flag next to a detail such as a Reply-To line, then picks **why** from 4 reason chips and, when AI marking is on, can explain in their own words for bonus points. At 3 to 4 **decision points** the player picks a reply.
 3. **Consequence.** Each path ends in an outcome: safe, a money loss, a partial loss, or a missed opportunity (for legit scenarios the player wrongly rejected). Losses show exact rupee amounts.
 4. **Rewind.** Loss outcomes offer "Rewind" back to the decision node where the player could have stopped.
-5. **Debrief.** Red flags seen vs caught, false alarms (flagged messages that were fine), the tactic behind each flag (urgency, social proof, small win first, sunk cost, authority, pay to earn...), one rule to remember, and the real-life action (call 1930, report at cybercrime.gov.in).
+5. **Debrief (`src/engine/Debrief.tsx`, parts in `src/engine/debrief/`).** Three short beats, under a minute by default, with Next/Back, swipe on phones and arrow keys on desktop:
+   1. **What happened.** What the player caught first, then **spotting skill** (0–100), the **lean** meter (Too trusting · Balanced · Too jumpy) and the rank (Rookie, Sharp, Eagle eye). Live calls show their call report; legit scenarios show "Why this was safe" from `debrief.greenFlags`.
+   2. **Why it worked on you.** The trick revealed (the primer's `title` and `body`), then one tactic sticker per red flag, one at a time ("Next flag", "Skip to summary"): caught fills in, missed stays an outline, each with the quote and a 12-word explanation (`tactic.<id>.short`). False alarms are grey "This one was fine" chips.
+   3. **Next time.** The rule as the hero, an exit line the player can edit and save (persisted as `exitLines`), the real-life action, the First-Hour card after a loss, and Replay / Back to dojo / Rewind.
+
+   "See all flags" opens a sheet with every detail: flag cards with the player's reason and note verdict, false alarms, didn't check, the triage table, the points, `debrief.summary` and red flags on paths not taken.
 
 Later (not in the scaffold): a **belt test** per dojo (6 quick "scam or legit?" cards with confidence ratings, half legit), a before/after test for the pilot, a Day-7 rematch, and a share card.
 
@@ -68,6 +73,7 @@ src/
     ChatShell.tsx                      # generic chat: header, bubbles, typing indicator, flag-on-tap; theme: whatsapp | telegram | instagram | linkedin
     ChatDesktop.tsx                    # ChatShell's desktop web layout (chat list, thread, evidence column)
     instagram/                         # Instagram replica (real logo and UI, by request): web inbox on desktop, DM thread on phones
+    whatsapp/                          # WhatsApp replica (real logo, UI and classic doodle wallpaper, by request): Android chat on phones, WhatsApp Web on desktop
     MailShell.tsx                      # Gmail replica (real logo and UI, by request): Android app on phones, Gmail web on desktop
     gmail/                             # Gmail logo, fonts and attachment icons
     PhoneFrame.tsx                     # phone mockup (Dynamic Island, no logo) for phone-only apps on desktop
@@ -131,7 +137,13 @@ interface Scenario {
   startNodeId: string;
   nodes: Record<string, ScenarioNode>;
   redFlags: Record<string, { label: LocalizedText; tactic: Tactic; explanation: LocalizedText }>;
-  debrief: { rule: LocalizedText; realWorldAction: LocalizedText };
+  debrief: {
+    rule: LocalizedText;
+    summary?: LocalizedText;
+    realWorldAction: LocalizedText;
+    exitLine?: LocalizedText; // a line to get out, e.g. "I don't pay to work. Not interested."
+    greenFlags?: LocalizedText[]; // legit scenarios only, 2 to 4 reasons it was safe
+  };
 }
 
 type ScenarioNode =
@@ -242,7 +254,11 @@ Engine behaviour:
   - With `FLAG_AI` off, a chip is required and the note box is hidden. See `docs/DEPLOY_AI.md`.
 - **No feedback during play.** Chips never show whether a reason is right; everything is graded in the debrief, so playing never reveals where the red flags are.
 - Flags (`FlagRecord` in `src/engine/flags.ts`) persist across nodes for the whole run, including after a rewind. Tapping a flagged sentence reopens it to change the reason or remove it.
-- Debrief: **caught** = flagged with the right reason; **spotted** = flagged with the wrong reason; **missed**, **didn't check**, **not reached** as above; **false alarms** = flags that catch no red flag. Score: right reason +3, wrong reason +1, false alarm −1, explanation graded "good" +1; the rank (Rookie, Sharp, Scam-proof) is the share of the maximum for red flags on screens the player reached. Flagging everything scores low.
+- Debrief: **caught** = flagged with the right reason; **spotted** = flagged with the wrong reason; **missed**, **didn't check**, **not reached** as above; **false alarms** = flags that catch no red flag. Score: right reason +3, wrong reason +1, false alarm −1, explanation graded "good" +1; the rank (Rookie, Sharp, Eagle eye) is the share of the maximum for red flags on screens the player reached. Flagging everything scores low. (Not "Scam-proof": a rank that reads as invulnerability breeds overconfidence.)
+- **Discernment** (`src/engine/scoring.ts`), the debrief's headline:
+  - **Spotting skill**, 0–100: with R = red flags reached, H = caught + 0.5 × spotted and FA = false alarms, skill = clamp(round(100 × (H − 0.5 × FA) / R), 0, 100). With nothing to catch (R = 0, e.g. a legit scenario) it's restraint: 100 − 35 per false alarm. An inbox triage folds in, each email label worth one red flag.
+  - **Lean**, −1 (too trusting) to +1 (too jumpy): false alarms / clean items seen − (missed + didn't check) / R, then −0.3 for losing money or access in a scam, +0.3 for turning down a legit scenario. |lean| < 0.2 is Balanced. A "Too jumpy" run never gets the top rank.
+- `debrief.exitLine` (optional, every scam and legit scenario in the playable dojos has one): a short line a 19-year-old would really send or say. `debrief.greenFlags` (optional, legit scenarios only, 2 to 4): why it was safe, e.g. a known number, an expected request, no money or code asked for, a channel you can verify.
 - Rewind keeps flags but returns to the target node.
 - Finishing a scenario (reaching the debrief) marks it complete in persisted progress.
 
@@ -353,7 +369,7 @@ Not in the scaffold (later phases): database and auth, the belt test, the before
 
 - All people, companies, agencies and apps in scenarios are fictional. No real logos or brand names.
   - Exception agreed by the lead: Dream Job's player-facing text keeps the blueprint's platform names (LinkedIn, Gmail, WhatsApp, `@gmail.com` addresses, an `@okaxis` UPI handle), because spotting a free-mail sender is the lesson. All companies, people and domains stay fictional (`*.example`).
-  - Desktop layouts may closely copy the real apps' desktop structure and colours (webmail, professional network, messengers), so the practice transfers. Never their logos, wordmarks or brand icons: app names in the chrome are generic ("Mail", "Messaging") and marks are plain shapes. Exceptions: the Instagram shell uses Instagram's real UI and logo, and the mail shell uses Gmail's real UI and logo, as the product owner asked.
+  - Desktop layouts may closely copy the real apps' desktop structure and colours (webmail, professional network, messengers), so the practice transfers. Never their logos, wordmarks or brand icons: app names in the chrome are generic ("Mail", "Messaging") and marks are plain shapes. Exceptions: the Instagram shell uses Instagram's real UI and logo, the WhatsApp shell uses WhatsApp's real UI, logo and classic wallpaper, and the mail shell uses Gmail's real UI and logo, as the product owner asked.
 - Never ask players for real OTPs, PINs, card numbers or passwords.
 - No "play the scammer" mode. Sextortion appears only as a text guidance card, never a simulation.
 - No political content.

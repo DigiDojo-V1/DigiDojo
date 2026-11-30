@@ -10,7 +10,11 @@ const SCAMMER = {
   name: { en: "+91 97384 21065", hinglish: "+91 97384 21065" },
   subtitle: "online",
 };
-const ARJUN = { name: { en: "Arjun", hinglish: "Arjun" }, subtitle: "last seen today at 14:02" };
+const ARJUN = {
+  name: { en: "Arjun", hinglish: "Arjun" },
+  subtitle: "last seen today at 2:02 pm",
+  avatar: "/dojos/trust-me-bro/arjun.jpg",
+};
 
 export const bhaiUrgent = defineScenario({
   id: "bhai-urgent",
@@ -49,6 +53,13 @@ export const bhaiUrgent = defineScenario({
         hinglish: "Jis account mein pay kar rahe hain, us pe naam kiska hai?",
       },
     ],
+  },
+  // The player reads this aloud before the chat; the voice notes then play in their own voice.
+  // Gender-neutral Hindi throughout, so the clone fits any player.
+  voiceClone: {
+    lang: "hi",
+    script:
+      "हाय, कैसे हो? आज कॉलेज में बहुत लंबा दिन था। पहले दो लेक्चर, फिर लैब, और कैंटीन में इतनी भीड़ थी कि खाना भी ठंडा मिला। शाम को थोड़ा क्रिकेट खेलने का प्लान है, फिर घर जाकर आराम। कल मिलते हैं, ठीक है?",
   },
   startNodeId: "new-number",
 
@@ -112,7 +123,13 @@ export const bhaiUrgent = defineScenario({
         {
           id: "ask-voice",
           from: "them",
-          voiceNote: { durationSec: 16, voice: "male", mood: "urgent" },
+          voiceNote: {
+            durationSec: 16,
+            voice: "male",
+            mood: "urgent",
+            clone:
+              "भाई सुन, मैं पापा के साथ सिटी केयर हॉस्पिटल में हूँ। भर्ती करने से पहले अभी पाँच हज़ार का डिपॉज़िट चाहिए, और इस नए सिम पे मेरा यूपीआई ब्लॉक है। पैसे आज रात ही वापस मिल जाएँगे, पक्का।",
+          },
           segments: [
             { text: "Bhai listen, I'm at City Care hospital with Papa. " },
             {
@@ -210,7 +227,12 @@ export const bhaiUrgent = defineScenario({
         {
           id: "ct-voice",
           from: "them",
-          voiceNote: { durationSec: 8, voice: "male", mood: "pleading" },
+          voiceNote: {
+            durationSec: 8,
+            voice: "male",
+            mood: "pleading",
+            clone: "भाई, मैं ही हूँ ना, मेरी आवाज़ तो पहचान। बस अभी भेज दे, बाकी सब बाद में।",
+          },
           segments: [
             {
               id: "ct-my-voice",

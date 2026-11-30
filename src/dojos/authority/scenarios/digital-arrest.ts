@@ -1012,5 +1012,6 @@ export const digitalArrest = defineScenario({
         "Script ek fixed order mein chalti hai: thoda asli data jaanna, ek jhatka (drugs, FIR), isolation (kisi ko mat batao, camera pe raho), nakli saboot (stamp wala PDF), aur aakhir mein payment. Har step ke saath call kaatna mushkil hota jaata hai, isiliye jaldi call kaatna sabse strong move hai. Kisi bharosemand insaan ko batate hi jaadu toot jaata hai.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "Real police don't do video calls. I'm hanging up." },
   },
 });

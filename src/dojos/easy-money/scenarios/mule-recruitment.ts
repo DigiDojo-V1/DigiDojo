@@ -436,5 +436,6 @@ export const muleRecruitment = defineScenario({
       hinglish:
         "Account details share kar di? Card aur net banking block karwane ke liye apne bank ko call karo, account mein jo bhi paisa aaye use aage mat bhejo, phir 1930 pe call karo aur cybercrime.gov.in pe report karo.",
     },
+    exitLine: { en: "My bank account isn't for rent. Don't message me again." },
   },
 });

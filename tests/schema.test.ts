@@ -31,6 +31,29 @@ describe("ScenarioSchema", () => {
     expect(ScenarioSchema.safeParse(s).success).toBe(false);
   });
 
+  it("accepts an exit line on any scenario and green flags on a legit one", () => {
+    const s = validScenario();
+    s.debrief = { ...s.debrief, exitLine: "I don't pay to work. Not interested." };
+    expect(errorsFor(s)).toEqual([]);
+    const legit = { ...validScenario(), legit: true };
+    legit.debrief = { ...legit.debrief, greenFlags: ["A known sender.", "No money asked for."] };
+    expect(errorsFor(legit)).toEqual([]);
+  });
+
+  it("rejects green flags on a scam scenario", () => {
+    const s = validScenario();
+    s.debrief = { ...s.debrief, greenFlags: ["A known sender.", "No money asked for."] };
+    expect(ScenarioSchema.safeParse(s).success).toBe(false);
+  });
+
+  it("needs two to four green flags", () => {
+    const legit = { ...validScenario(), legit: true };
+    legit.debrief = { ...legit.debrief, greenFlags: ["Only one."] };
+    expect(ScenarioSchema.safeParse(legit).success).toBe(false);
+    legit.debrief = { ...legit.debrief, greenFlags: ["1", "2", "3", "4", "5"] };
+    expect(ScenarioSchema.safeParse(legit).success).toBe(false);
+  });
+
   it("rejects a startNodeId that isn't a node", () => {
     const s = validScenario();
     s.startNodeId = "nowhere";

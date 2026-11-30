@@ -59,3 +59,21 @@ describe.each(DOJOS.map((d) => [d.id, d] as const))("dojo %s", (_id, dojo) => {
     },
   );
 });
+
+const PLAYABLE = ["easy-money", "dream-job", "authority"];
+
+describe.each(DOJOS.filter((d) => PLAYABLE.includes(d.id)).map((d) => [d.id, d] as const))(
+  "debrief content in %s",
+  (_id, dojo) => {
+    it.each(dojo.scenarios.map((s) => [s.id, s] as const))("%s has an exit line", (_sid, s) => {
+      expect(s.debrief.exitLine?.en.trim()).toBeTruthy();
+    });
+
+    it.each(dojo.scenarios.filter((s) => s.legit).map((s) => [s.id, s] as const))(
+      "%s (legit) says why it was safe",
+      (_sid, s) => {
+        expect(s.debrief.greenFlags?.length).toBeGreaterThanOrEqual(2);
+      },
+    );
+  },
+);

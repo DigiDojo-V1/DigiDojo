@@ -122,3 +122,13 @@ describe("hinglishCoverage", () => {
     expect(hinglishCoverage(collectTexts(translated)).missing).toHaveLength(21);
   });
 });
+
+describe("short tactic explanations", () => {
+  it("are 12 words or fewer", () => {
+    const long = Object.entries(UI_STRINGS.en)
+      .filter(([key]) => key.startsWith("tactic.") && key.endsWith(".short"))
+      .filter(([, value]) => String(value).split(/\s+/).length > 12)
+      .map(([key]) => key);
+    expect(long).toEqual([]);
+  });
+});

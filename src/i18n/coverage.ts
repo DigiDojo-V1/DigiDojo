@@ -110,6 +110,8 @@ export function collectTexts(scenario: Scenario): TextField[] {
   add("debrief.rule", scenario.debrief.rule);
   add("debrief.summary", scenario.debrief.summary);
   add("debrief.realWorldAction", scenario.debrief.realWorldAction);
+  add("debrief.exitLine", scenario.debrief.exitLine);
+  scenario.debrief.greenFlags?.forEach((flag, i) => add(`debrief.greenFlags.${i}`, flag));
   return out;
 }
 

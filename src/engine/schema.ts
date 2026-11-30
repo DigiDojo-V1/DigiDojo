@@ -104,6 +104,12 @@ export const VoiceNoteSchema = z.strictObject({
    * one was made. Otherwise the recorded file plays as usual.
    */
   live: z.boolean().optional(),
+  /**
+   * What the player's cloned voice says instead of the stock recording, in the scenario's
+   * `voiceClone.lang` (Hindi in Devanagari, numbers in words). Needs `voiceClone` on the
+   * scenario. Not translated: the clone speaks this in every language; the transcript stays.
+   */
+  clone: z.string().trim().min(1).max(400).optional(),
 });
 export type VoiceNote = z.output<typeof VoiceNoteSchema>;
 
@@ -413,7 +419,7 @@ export const LiveCallNodeSchema = z.strictObject({
   }),
   /** The voice agent: who it plays and how the call goes. English, never shown to the player. */
   agent: z.strictObject({
-    /** A Gemini prebuilt voice, e.g. "Orus". */
+    /** A Gemini prebuilt voice, e.g. "Orus". On ElevenLabs every caller uses `ELEVENLABS_VOICE_ID`. */
     voice: z.string().min(1),
     /** Who the caller is and how they talk. */
     character: AgentText,
@@ -565,6 +571,19 @@ const ScenarioShape = z.strictObject({
       watchFor: z.array(LocalizedTextSchema).min(1).max(4).optional(),
     })
     .optional(),
+  /**
+   * Clone the player's own voice for the voice notes that have a `clone` line. After the
+   * primer the player records `script` aloud (15 to 20 s); a local model (scripts/voice-clone,
+   * `npm run voice-server`) copies the voice. Without the server, the stock voices play.
+   */
+  voiceClone: z
+    .strictObject({
+      /** The language the player reads and the clone speaks. */
+      lang: z.literal("hi"),
+      /** What the player reads aloud, in Devanagari. Doubles as the model's transcript. */
+      script: z.string().trim().min(40).max(600),
+    })
+    .optional(),
   startNodeId: kebabCase,
   nodes: z.record(kebabCase, ScenarioNodeSchema),
   /** Panels the player can open: profiles, company pages, web pages, PDFs. */
@@ -575,6 +594,13 @@ const ScenarioShape = z.strictObject({
     /** A short paragraph under the rule, explaining the pattern. */
     summary: LocalizedTextSchema.optional(),
     realWorldAction: LocalizedTextSchema,
+    /**
+     * A ready-made line for getting out, that a 19-year-old would really send or say ("I don't
+     * pay to work. Not interested."). The player can edit and save it in the debrief.
+     */
+    exitLine: LocalizedTextSchema.optional(),
+    /** Legit scenarios only: 2 to 4 reasons it was safe (a known number, no money asked for…). */
+    greenFlags: z.array(LocalizedTextSchema).min(2).max(4).optional(),
   }),
 });
 
@@ -591,6 +617,26 @@ function checkScenarioGraph(s: ScenarioData, ctx: z.RefinementCtx): void {
 
   if (!nodeIds.has(s.startNodeId)) {
     issue(["startNodeId"], `startNodeId "${s.startNodeId}" is not a node`);
+  }
+
+  if (s.debrief.greenFlags !== undefined && !s.legit) {
+    issue(["debrief", "greenFlags"], "greenFlags are for legit scenarios only");
+  }
+
+  const cloneLines = Object.values(s.nodes).flatMap((n) =>
+    n.kind === "thread" ? n.messages.filter((m) => m.voiceNote?.clone !== undefined) : [],
+  );
+  if (s.voiceClone !== undefined && cloneLines.length === 0) {
+    issue(["voiceClone"], "voiceClone needs at least one voice note with a clone line");
+  }
+  if (s.voiceClone !== undefined && (s.primer === undefined || s.coldRun === true)) {
+    issue(["voiceClone"], "voiceClone needs a primer: the record step opens from its Start button");
+  }
+  if (s.voiceClone === undefined && cloneLines.length > 0) {
+    issue(
+      ["voiceClone"],
+      `voice note "${cloneLines[0]!.id}" has a clone line but the scenario has no voiceClone`,
+    );
   }
 
   for (const [nodeId, node] of Object.entries(s.nodes)) {

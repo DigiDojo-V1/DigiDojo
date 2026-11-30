@@ -50,8 +50,8 @@ export const cardAlert = defineScenario({
       caller: { name: BANK, number: BANK_NUMBER, label: "Card security" },
       player: PRIYA,
       agent: {
-        voice: "Kore",
-        character: `Kavya Iyer from ${BANK}'s card security team. You are a GENUINE bank employee: warm, unhurried and clear. You're calling because the fraud system declined a suspicious Rs 18,450 online payment attempt on her debit card ending 4821 at "GadgetKart Online" about ten minutes ago. The card is temporarily blocked as a precaution and no money has left the account.`,
+        voice: "Iapetus",
+        character: `Karthik Iyer from ${BANK}'s card security team. You are a GENUINE bank employee: warm, unhurried and clear. You're calling because the fraud system declined a suspicious Rs 18,450 online payment attempt on her debit card ending 4821 at "GadgetKart Online" about ten minutes ago. The card is temporarily blocked as a precaution and no money has left the account.`,
         stages: [
           {
             name: "Greeting",
@@ -93,7 +93,7 @@ export const cardAlert = defineScenario({
         ],
         vocabulary: [
           "Nimbus National Bank",
-          "Kavya Iyer",
+          "Karthik Iyer",
           "GadgetKart Online",
           "CS-20418",
           "card security",
@@ -161,8 +161,8 @@ export const cardAlert = defineScenario({
           from: "them",
           delayMs: 900,
           text: {
-            en: `Hello, am I speaking with Priya Nair? This is Kavya from ${BANK}'s card security team. Before anything else: I won't ask for your PIN, OTP, CVV or card number on this call.`,
-            hinglish: `Hello, kya meri baat Priya Nair se ho rahi hai? Main Kavya, ${BANK} ki card security team se. Sabse pehle: is call pe main aapka PIN, OTP, CVV ya card number nahi maangungi.`,
+            en: `Hello, am I speaking with Priya Nair? This is Karthik from ${BANK}'s card security team. Before anything else: I won't ask for your PIN, OTP, CVV or card number on this call.`,
+            hinglish: `Hello, kya meri baat Priya Nair se ho rahi hai? Main Karthik, ${BANK} ki card security team se. Sabse pehle: is call pe main aapka PIN, OTP, CVV ya card number nahi maangunga.`,
           },
         },
         {
@@ -265,7 +265,7 @@ export const cardAlert = defineScenario({
       ],
       choices: [
         {
-          label: { en: "Thanks, Kavya. Bye!", hinglish: "Thanks, Kavya. Bye!" },
+          label: { en: "Thanks, Karthik. Bye!", hinglish: "Thanks, Karthik. Bye!" },
           nextNodeId: "alert-safe",
           hangUp: true,
         },
@@ -377,5 +377,12 @@ export const cardAlert = defineScenario({
         "Sab kuch reject karna safe rehna nahi hai. Asli skill hai verify karna: card ke peeche wala number hamesha asli bank tak pahunchata hai, chahe pehle call kisi ne bhi kiya ho.",
     },
     realWorldAction: REAL_WORLD_ACTION,
+    exitLine: { en: "Thanks. I'll hang up and call the number on the back of my card." },
+    greenFlags: [
+      { en: "The caller said up front they'd never ask for your PIN, OTP or CVV." },
+      { en: "They only needed a yes or no about a payment you didn't make." },
+      { en: "No money, no code, no app: nothing secret was asked for." },
+      { en: "They were happy for you to hang up and call the number on your card." },
+    ],
   },
 });

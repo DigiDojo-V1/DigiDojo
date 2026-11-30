@@ -20,6 +20,7 @@ import { useT } from "@/i18n/hooks";
 import { cn } from "@/lib/utils";
 import { HighlightableText } from "./HighlightableText";
 import { TelegramLogo } from "./telegram/brand";
+import { WhatsAppLogo } from "./whatsapp/brand";
 import type { ChannelTransitionView, ChatBubble, ShellContact } from "./types";
 import { VoiceNote, type VoiceNoteTone } from "./VoiceNote";
 
@@ -58,32 +59,33 @@ const NEUTRAL_VOICE: VoiceNoteTone = {
   muted: "text-neutral-500",
 };
 
-/** Palettes per app. Instagram and Telegram use their real colours (with permission); the rest are our own. */
+/** Palettes per app. Instagram, Telegram and WhatsApp use their real colours (with permission); the rest are our own. */
 export const THEMES: Record<ChatTheme, ThemeStyle> = {
+  // WhatsApp's real colours. Its screens are drawn by `./whatsapp/`; this entry is the fallback.
   whatsapp: {
     layout: "bubbles",
-    header: "bg-emerald-700 text-white",
-    headerMuted: "text-emerald-100",
-    avatar: "bg-emerald-200 text-emerald-900",
-    wallpaper: "bg-stone-100",
-    them: "bg-white text-neutral-900",
-    me: "bg-emerald-100 text-neutral-900",
-    system: "bg-amber-50 text-amber-900",
-    sender: "text-emerald-700",
+    header: "bg-white text-[#0b141a]",
+    headerMuted: "text-[#667781]",
+    avatar: "bg-[#dfe5e7] text-white",
+    wallpaper: "bg-[#e5ddd5]",
+    them: "bg-white text-[#111b21]",
+    me: "bg-[#d9fdd3] text-[#111b21]",
+    system: "bg-white text-[#54656f]",
+    sender: "text-[#1fa855]",
     bubble: "tail",
     themAvatar: false,
-    headerIcons: "call-more",
+    headerIcons: "call-video",
     voiceThem: {
-      button: "bg-emerald-600 text-white",
-      played: "bg-emerald-600",
-      idle: "bg-neutral-300",
-      muted: "text-neutral-500",
+      button: "text-[#8696a0]",
+      played: "bg-[#667781]",
+      idle: "bg-[#c6ccd0]",
+      muted: "text-[#667781]",
     },
     voiceMe: {
-      button: "bg-emerald-700 text-white",
-      played: "bg-emerald-700",
-      idle: "bg-emerald-300",
-      muted: "text-emerald-800/70",
+      button: "text-[#8696a0]",
+      played: "bg-[#667781]",
+      idle: "bg-[#aecdaa]",
+      muted: "text-[#667781]",
     },
   },
   // Telegram's real colours. Its screens are drawn by `./telegram/`; this entry gives the voice tones.
@@ -228,6 +230,8 @@ export function TransitionCard({ transition }: { transition: ChannelTransitionVi
       <div className="flex items-center justify-center gap-2 text-neutral-600" aria-hidden>
         {transition.fromApp === "telegram" ? (
           <TelegramLogo className="size-8" />
+        ) : transition.fromApp === "whatsapp" ? (
+          <WhatsAppLogo className="size-8" />
         ) : (
           <span className="flex size-8 items-center justify-center rounded-full bg-indigo-100 text-indigo-800">
             <From className="size-4" />
@@ -236,6 +240,8 @@ export function TransitionCard({ transition }: { transition: ChannelTransitionVi
         <ArrowRight className="size-4" />
         {transition.toApp === "telegram" ? (
           <TelegramLogo className="size-8" />
+        ) : transition.toApp === "whatsapp" ? (
+          <WhatsAppLogo className="size-8" />
         ) : (
           <span className="flex size-8 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
             <To className="size-4" />

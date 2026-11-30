@@ -459,5 +459,6 @@ export const taskScam = defineScenario({
       hinglish:
         "Kisi task group ko paise de diye? Paise dena band karo, screenshots lo, turant 1930 pe call karo aur cybercrime.gov.in pe report karo. Speed zaroori hai: jitni jaldi report karoge, paisa freeze hone ka chance utna achha.",
     },
+    exitLine: { en: "I don't pay to work. Not interested." },
   },
 });

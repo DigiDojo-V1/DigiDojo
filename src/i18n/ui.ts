@@ -9,7 +9,8 @@ import type { Locale } from "./locale";
  * Values are plain strings, or small functions when the text needs a number or a name.
  */
 
-type TacticKey = `tactic.${Tactic}.label` | `tactic.${Tactic}.explanation`;
+type TacticKey =
+  `tactic.${Tactic}.label` | `tactic.${Tactic}.explanation` | `tactic.${Tactic}.short`;
 type UiValue = string | ((...args: never[]) => string);
 
 const en = {
@@ -37,9 +38,9 @@ const en = {
   "landing.section.help": "1930",
   "landing.hero.word1": "Digi",
   "landing.hero.word2": "Dojo",
-  "landing.hero.eyebrow": "Scam simulator · for 15–25",
+  "landing.hero.eyebrow": "Scam simulator",
   "landing.hero.blurb":
-    "Scam season is open. Practise against real scams inside fake versions of the apps they happen in.",
+    "Practise against real scams inside fake versions of the apps they happen in.",
   "landing.hero.scroll": "Scroll to explore",
   "landing.why.eyebrow": "Why it matters",
   "landing.why.title1": "One tap",
@@ -253,12 +254,88 @@ const en = {
   "tg.chat6.preview": "🖼 Photo",
   "tg.chat6.time": "Yesterday",
 
+  // WhatsApp (decorative app chrome; the other chats are fictional people)
+  "wa.appName": "WhatsApp",
+  "wa.today": "Today",
+  "wa.encrypted":
+    "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them. Learn more",
+  "wa.notContact": "Not a contact · No groups in common",
+  "wa.safetyTools": "Safety tools",
+  "wa.block": "Block",
+  "wa.add": "Add",
+  "wa.messagePlaceholder": "Message",
+  "wa.typeMessage": "Type a message",
+  "wa.search": "Search or start a new chat",
+  "wa.filterAll": "All",
+  "wa.filterUnread": "Unread",
+  "wa.filterFavourites": "Favourites",
+  "wa.filterGroups": "Groups",
+  "wa.archived": "Archived",
+  /** A message's time from minutes after midnight, e.g. 1182 → "7:42 pm". */
+  "wa.time": (minutes: number) => {
+    const h = Math.floor(minutes / 60) % 24;
+    const m = String(minutes % 60).padStart(2, "0");
+    return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? "am" : "pm"}`;
+  },
+  "wa.chat1.name": "Mummy ❤️",
+  "wa.chat1.preview": "Beta, reached home? Call me",
+  "wa.chat1.time": "7:31 pm",
+  "wa.chat2.name": "CSE '27 🎓",
+  "wa.chat2.preview": "Rohan: who has the DBMS notes?? 😭",
+  "wa.chat2.time": "7:18 pm",
+  "wa.chat3.name": "Rohan",
+  "wa.chat3.preview": "📷 Photo",
+  "wa.chat3.time": "6:05 pm",
+  "wa.chat4.name": "Sneha",
+  "wa.chat4.preview": "haha okay, see you Monday",
+  "wa.chat4.time": "Yesterday",
+  "wa.chat5.name": "Papa",
+  "wa.chat5.preview": "📞 Missed voice call",
+  "wa.chat5.time": "Yesterday",
+  "wa.chat6.name": "Kabir",
+  "wa.chat6.preview": "match on sunday? 🏏",
+  "wa.chat6.time": "Yesterday",
+  "wa.chat7.name": "Hostel Memes 😹",
+  "wa.chat7.preview": "Aditya: 🎥 Video",
+  "wa.chat7.time": "Thursday",
+  "wa.chat8.name": "Aditya",
+  "wa.chat8.preview": "bro send the assignment pdf",
+  "wa.chat8.time": "Wednesday",
+
   // Primer
   "primer.start": "Start simulation",
   "primer.howToPlay": "How to play",
   "primer.step1": "Play it out in the fake app, as if it's really happening to you.",
   "primer.step2": "Tap anything suspicious to flag it. Some messages are genuine.",
   "primer.step3": "Make your call, then see what you caught in the debrief.",
+
+  // Voice clone record step (before a scenario with voiceClone)
+  "clone.kicker": "Your voice",
+  "clone.title": "First, lend us your voice",
+  "clone.body":
+    "Scammers can copy a voice from a few seconds of audio. To show you how little it takes, we'll copy yours: in this story, the voice notes will speak in your voice.",
+  "clone.checking": "Getting ready…",
+  "clone.offline":
+    "Voice copying isn't running on this computer, so the voice notes use a stock voice.",
+  "clone.continue": "Continue",
+  "clone.readThis": "Read this aloud, at your normal pace",
+  "clone.record": "Start recording",
+  "clone.skip": "Skip, use a stock voice",
+  "clone.privacy":
+    "Your recording stays on this computer. It's used once to copy your voice, then deleted, and the copied voice notes are gone when you leave.",
+  "clone.recording": (s: number) => `Recording · ${s}s`,
+  "clone.hint.keepGoing": "Keep reading to the end.",
+  "clone.hint.canStop": "Tap Done when you finish. It stops by itself at 20 seconds.",
+  "clone.stop": "Done",
+  "clone.yourRecording": "Your recording",
+  "clone.use": "Use this recording",
+  "clone.again": "Record again",
+  "clone.processing": "Copying your voice…",
+  "clone.processingHint": "This runs on this computer and takes about 20 seconds.",
+  "clone.note.short": "That was a bit short. Read the whole passage, then tap Done.",
+  "clone.note.failed": "Copying your voice didn't work this time. Try again, or skip.",
+  "clone.note.denied":
+    "The microphone is blocked. Allow it from the browser's address bar and try again, or skip.",
 
   // How to play
   "howto.title": "How to play",
@@ -720,68 +797,135 @@ const en = {
     "Right reason (or a spot-on explanation) +3 · wrong reason +1 · false alarm −1 · good explanation +1",
   "rank.rookie": "Rookie",
   "rank.sharp": "Sharp",
-  "rank.scam-proof": "Scam-proof",
+  "rank.eagle-eye": "Eagle eye",
   "debrief.rule": "Rule to remember",
   "debrief.playAgain": "Play again",
+
+  // Debrief in three beats
+  "debrief.beat1": "What happened",
+  "debrief.beat2": "Why it worked on you",
+  "debrief.beat2Legit": "What to check",
+  "debrief.beat3": "Next time",
+  "debrief.beatsAria": "Debrief parts",
+  "debrief.goTo": (name: string) => `Go to ${name}`,
+  "debrief.next": "Next",
+  "debrief.back": "Back",
+  "debrief.seeAll": "See all flags",
+  "debrief.allTitle": "Every flag, in full",
+  "debrief.close": "Close",
+  "debrief.caughtLead": (caught: number, reached: number) =>
+    `You caught ${caught} of ${reached} red flag${reached === 1 ? "" : "s"}.`,
+  "debrief.caughtNone": "Nothing caught this time. Next, see what to look for.",
+  "debrief.nothingToCatch": "No red flags on the path you took.",
+  "debrief.legitLead": "This one was real, and nothing was a red flag.",
+  "debrief.skill": "Spotting skill",
+  "debrief.skillOf": "out of 100",
+  "debrief.skillHow": "Red flags you caught, minus fine messages you flagged.",
+  "debrief.rankLabel": "Rank",
+  "debrief.safeTitle": "Why this was safe",
+  "debrief.trick": "The trick",
+  "debrief.flagCount": (i: number, n: number) => `Flag ${i} of ${n}`,
+  "debrief.nextFlag": "Next flag",
+  "debrief.skipToSummary": "Skip to summary",
+  "debrief.fine": "This one was fine",
+  "debrief.fineTitle": "Fine messages you flagged",
+  "debrief.noStickers": "No red flags on your path to unpack.",
+  "debrief.exitTitle": "Your exit line",
+  "debrief.exitHint": "Make it sound like you, then save it for next time.",
+  "debrief.exitPlaceholder": "What will you say next time?",
+  "debrief.exitSave": "Save line",
+  "debrief.exitSaved": "Saved",
+  "debrief.inRealLife": "In real life",
+  "debrief.pattern": "The pattern",
+  "lean.title": "Your lean",
+  "lean.trusting": "Too trusting",
+  "lean.balanced": "Balanced",
+  "lean.jumpy": "Too jumpy",
+  "lean.aria": (band: string) => `Your lean: ${band}`,
+  "lean.verdict.trusting": "You let red flags slide. Slow down at the first ask.",
+  "lean.verdict.balanced": "You questioned the right things and let the fine ones be.",
+  "lean.verdict.jumpy": "You flagged a lot of fine messages. Real scams hide among real messages.",
 
   // Tactics: a short label and one line the debrief shows under each red flag.
   "tactic.small-win-first.label": "Small win first",
   "tactic.small-win-first.explanation":
     "They pay you a little first, so you'll trust them with a lot.",
+  "tactic.small-win-first.short": "A small payout first, so you trust them with more.",
   "tactic.pay-to-earn.label": "Pay to earn",
   "tactic.pay-to-earn.explanation":
     "They ask you to pay before you can earn. Real work never works like that.",
+  "tactic.pay-to-earn.short": "Real work never asks you to pay first.",
   "tactic.urgency.label": "Urgency",
   "tactic.urgency.explanation": "They rush you so you don't stop to think or ask anyone.",
+  "tactic.urgency.short": "A rush, so you don't stop to think.",
   "tactic.social-proof.label": "Social proof",
   "tactic.social-proof.explanation":
     "Fake members and screenshots make it look like everyone is earning.",
+  "tactic.social-proof.short":
+    "Fake members and screenshots make everyone look like they're earning.",
   "tactic.sunk-cost.label": "Sunk cost",
   "tactic.sunk-cost.explanation":
     "Once you've paid, they ask for more to 'unlock' the money you already put in.",
+  "tactic.sunk-cost.short": "Once you've paid, they ask for more to unlock it.",
   "tactic.authority.label": "Authority",
   "tactic.authority.explanation":
     "They pose as police, a bank or an officer to scare you into obeying without checking.",
+  "tactic.authority.short": "A badge or title, so you obey without checking.",
   "tactic.isolation.label": "Isolation",
   "tactic.isolation.explanation": "They tell you to keep it secret, so nobody can warn you.",
+  "tactic.isolation.short": "Keep it secret, so nobody can warn you.",
   "tactic.too-good-to-be-true.label": "Too good to be true",
   "tactic.too-good-to-be-true.explanation":
     "The money or prize is far more than the work is worth.",
+  "tactic.too-good-to-be-true.short": "Far more money than the work is worth.",
   "tactic.flattery.label": "Flattery",
   "tactic.flattery.explanation":
     "Praise and 'you've been specially selected' make you drop your guard.",
+  "tactic.flattery.short": "Praise makes you drop your guard.",
   "tactic.impersonation.label": "Impersonation",
   "tactic.impersonation.explanation": "They pretend to be someone you know or trust.",
+  "tactic.impersonation.short": "They pretend to be someone you know or trust.",
   "tactic.no-real-process.label": "No real process",
   "tactic.no-real-process.explanation":
     "No interview, no named people, vague duties: a real employer actually selects you.",
+  "tactic.no-real-process.short":
+    "No interview, no named people: real employers actually select you.",
   "tactic.data-harvest.label": "Data harvesting",
   "tactic.data-harvest.explanation":
     "They want your ID, bank details or selfie, which can be misused for fraud or loans.",
+  "tactic.data-harvest.short": "Your ID or bank details can be misused for fraud.",
   "tactic.malicious-file.label": "Disguised file",
   "tactic.malicious-file.explanation":
     "A file dressed up as a document is really an app that can take over your phone.",
+  "tactic.malicious-file.short": "A “document” that's really an app that takes over your phone.",
   "tactic.disguised-link.label": "Disguised link",
   "tactic.disguised-link.explanation":
     "The link looks familiar but goes somewhere else. Check the real destination.",
+  "tactic.disguised-link.short": "The link looks familiar but goes somewhere else.",
   "tactic.fear.label": "Fear",
   "tactic.fear.explanation":
     "A shock first (an FIR, a frozen account, arrest) so panic takes over before you think.",
+  "tactic.fear.short": "A shock first, so panic beats thinking.",
   "tactic.blocks-verification.label": "Blocks checking",
   "tactic.blocks-verification.explanation":
     "They talk you out of hanging up, visiting the branch or calling the official number, because checking would expose them.",
+  "tactic.blocks-verification.short": "They stop you checking, because checking would expose them.",
   "tactic.fake-proof.label": "Fake proof",
   "tactic.fake-proof.explanation":
     "An ID number, a badge, a stamped PDF or your own details read back to you proves nothing. Anyone can fake them.",
+  "tactic.fake-proof.short": "IDs, stamps and your own details read back prove nothing.",
   "tactic.secret-code.label": "Asks for a code",
   "tactic.secret-code.explanation":
     "An OTP, PIN or CVV is the key to your money. No bank, police officer or company ever asks you to read one out.",
+  "tactic.secret-code.short": "No real bank or officer ever asks for an OTP.",
   "tactic.small-ask.label": "Small ask first",
   "tactic.small-ask.explanation":
     "A tiny request (₹10, “just confirm your name”) feels harmless, and every yes makes the next, bigger one easier.",
+  "tactic.small-ask.short": "Each tiny yes makes the next, bigger ask easier.",
   "tactic.pay-to-clear.label": "Pay to make it go away",
   "tactic.pay-to-clear.explanation":
     "A “deposit”, “fine” or “fee” to clear a threat. No court, police force or bank settles anything this way.",
+  "tactic.pay-to-clear.short": "No court, police or bank settles a threat for a fee.",
 } satisfies Record<string, UiValue> & Record<TacticKey, string>;
 
 export type UiDict = typeof en;
@@ -844,6 +988,13 @@ const hinglish: Partial<UiDict> = {
   "tg.chat3.preview": "Khana khaya? Free ho toh call karna",
   "tg.chat4.preview": "Priya: Accounts assignment Friday ko due hai",
   "tg.chat5.preview": "ok eco notes abhi bhej raha hoon",
+  "wa.today": "Aaj",
+  "wa.notContact": "Contact mein nahi · Koi common group nahi",
+  "wa.chat1.preview": "Beta, ghar pahunch gaye? Call karna",
+  "wa.chat2.preview": "Rohan: DBMS ke notes kiske paas hain?? 😭",
+  "wa.chat4.preview": "haha okay, Monday ko milte hain",
+  "wa.chat6.preview": "sunday ko match? 🏏",
+  "wa.chat8.preview": "bro assignment ki pdf bhej de",
 
   // Primer
   "primer.start": "Simulation shuru karo",

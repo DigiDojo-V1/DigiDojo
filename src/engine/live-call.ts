@@ -323,9 +323,18 @@ const SPOKEN_LANGUAGE: Record<Locale, string> = {
 /**
  * Native-audio voices drift between accents when a call mixes languages. One fixed accent for
  * the whole call, whatever language the words are in, keeps the caller sounding like one person.
+ * Genuine callers sound like an educated professional; scam callers like a scam call centre.
  */
 export const ACCENT_RULE =
   "speak with one steady, natural Indian accent from your first word to your last, like an educated person from Delhi. Keep the same accent, pitch, pace and personality all through the call. When you switch between English and Hindi, only the words change, never the voice: English words keep the same Indian-English accent and Hindi words sound natural. Never use an American, British or any other accent, and never copy the person's accent or voice.";
+
+export const SCAM_ACCENT_RULE =
+  "speak with one thick, unmistakable Indian scam-call-centre accent from your first word to your last, like a fast-talking telecaller reading from a script in a back-office in Noida or Jamtara. Hard, retroflex t and d; v and w sound the same ('wery', 'werification'); a strong rolled r; a sing-song rise and fall with stress on unexpected syllables; words run together fast, then slow down to repeat key words. Lean on call-centre English: 'sir', 'madam', 'kindly', 'actually', 'basically', 'please do the needful', 'one minute only', 'it is mandatory itself'. Keep this exact same accent, pitch, pace and personality all through the call, even when you get firm or angry, and never let it soften into a neutral or polished accent. When you switch between English and Hindi, only the words change, never the voice: English words keep the same heavy call-centre accent and Hindi words sound natural. Never use an American, British or any other accent, and never copy the person's accent or voice.";
+
+/** The accent rule for this call's caller. */
+export function accentRule(scenario: Scenario): string {
+  return scenario.legit ? ACCENT_RULE : SCAM_ACCENT_RULE;
+}
 
 /** Terms the speech-to-text often mishears on these calls. */
 const BASE_VOCABULARY = [
@@ -362,8 +371,24 @@ export function transcriptionVocabulary(node: LiveCallNode): string[] {
   return [...new Set(terms.map((t) => t.trim()).filter((t) => t !== ""))].slice(0, MAX_VOCABULARY);
 }
 
+/**
+ * How the caller's words become sound. "native-audio" (Gemini Live) speaks for itself, so the
+ * prompt sets its accent. "text-to-speech" (ElevenLabs) writes text a fixed voice reads out: the
+ * voice carries the accent, and the text must be plain spoken words.
+ */
+export type CallerSpeech = "native-audio" | "text-to-speech";
+
+/** For text-to-speech, in place of the accent rule. */
+export const TTS_TEXT_RULE =
+  "Write only the plain words you say out loud, spelled normally: no markdown, lists, emojis, asterisks or bracketed directions. A voice reads your words exactly as written.";
+
 /** The system instructions for the voice agent on this call. English, built from scenario data. */
-export function agentInstructions(scenario: Scenario, node: LiveCallNode, locale: Locale): string {
+export function agentInstructions(
+  scenario: Scenario,
+  node: LiveCallNode,
+  locale: Locale,
+  speech: CallerSpeech = "native-audio",
+): string {
   const callerName = resolveText(node.caller.name, "en");
   const agent = node.agent;
   const stages = agent.stages.map((stage, i) => `${i + 1}. ${stage.name}: ${stage.say}`).join("\n");
@@ -399,7 +424,7 @@ ${events === "" ? "" : `\nTHINGS YOU CAN MAKE HAPPEN ON THEIR PHONE\nCall ${TRIG
 HOW YOU SPEAK
 - Language: ${SPOKEN_LANGUAGE[locale]}
 - Only ever speak English, Hindi or a mix of the two. Never switch to any other language, even if the person uses one: answer in simple English then.
-- Accent: ${ACCENT_RULE}
+${speech === "native-audio" ? `- Accent: ${accentRule(scenario)}` : `- ${TTS_TEXT_RULE}`}
 - Like a real phone call: short turns of one to three sentences, then let them talk. Never monologue.
 - React to what they actually say. If they ask a question, answer it in character.
 - Never use stage directions, sound effects, or narration. Only say what ${callerName} would say.
