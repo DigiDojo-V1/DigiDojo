@@ -1,8 +1,8 @@
 """LoRA fine-tune of VoxCPM2 on one speaker (voxcpm2 venv), with the VoxCPM repo's own training
 script pinned to the release that matches the installed package.
 
-    python pretrained.py train <speaker> [--iters 1000] [--batch 2] [--accum 4] [--raw]
-                                         [--run NAME] [--dry-run]
+    python pretrained.py train <speaker> [--iters 500] [--batch 2] [--accum 4] [--raw]
+                                         [--skip-check] [--run NAME] [--dry-run]
 
 Data: every utterance in segments.tsv with keep=yes and a transcript, from segments-clean/
 (after `clean`) or segments/ (--raw). About 5% (2 to 6 utterances) is held out for validation.
@@ -44,7 +44,7 @@ def main(argv: list[str]) -> int:
         sys.exit(__doc__)
     speaker, args = argv[0], argv[1:]
     raw, dry = "--raw" in args, "--dry-run" in args
-    iters = int(opt(args, "--iters", "1000"))
+    iters = int(opt(args, "--iters", "500"))
     batch = int(opt(args, "--batch", "2"))
     accum = int(opt(args, "--accum", "4"))
     run = opt(args, "--run", time.strftime("%Y%m%d-%H%M"))
@@ -64,8 +64,11 @@ def main(argv: list[str]) -> int:
     with tsv.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     pending = [r["id"] for r in rows if r["keep"] == "check"]
+    if pending and "--skip-check" not in args:
+        sys.exit(f"{len(pending)} utterance(s) still marked check in segments.tsv: set keep to yes or no, "
+                 "or pass --skip-check to train without them")
     if pending:
-        sys.exit(f"{len(pending)} utterance(s) still marked check in segments.tsv: set keep to yes or no")
+        print(f"Leaving out {len(pending)} utterance(s) still marked check")
     kept = [r for r in rows if r["keep"] == "yes" and r["text"].strip()]
     audio_dir = work / ("segments" if raw else "segments-clean")
     missing = [r["id"] for r in kept if not (audio_dir / f"{r['id']}.wav").exists()]
@@ -107,7 +110,7 @@ def main(argv: list[str]) -> int:
         "max_steps": iters,
         "log_interval": 10,
         "valid_interval": max(50, iters // 5),
-        "save_interval": max(50, iters // 5),
+        "save_interval": 100,  # a checkpoint to listen to every 100 steps
         "learning_rate": 1e-4,
         "weight_decay": 0.01,
         "warmup_steps": max(10, iters // 10),

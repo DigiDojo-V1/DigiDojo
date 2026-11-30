@@ -4,8 +4,9 @@ A local test bench: clone a real voice (a friend who agreed to it) with several 
 machines, score the clips, and pick the best model by ear. Nothing here touches `src/`; the
 winner is integrated into the app later.
 
-**Privacy.** The friend's recordings and every generated clip are biometric data.
-`recordings/`, `out/` and `.venvs/` are gitignored, and so is any audio file anywhere in this
+**Privacy.** The friend's recordings and every generated clip are biometric data, and so are
+the demo speaker's recordings, segments, transcripts, LoRA weights and clips (pretrained
+pipeline). `recordings/`, `out/`, `pretrained/`, `.vendor/` and `.venvs/` are gitignored, and so is any audio file anywhere in this
 folder. Run `git status` before every commit. Nothing leaves the machine except the ElevenLabs
 step, which only runs with `--allow-upload` after the owner says yes, and deletes each cloned
 voice from ElevenLabs straight after use. `out/report.html` is a local file: never publish or
@@ -20,7 +21,11 @@ scripts/voice-clone/
   prepare.py        recordings -> trimmed, normalised mono references + 3 s / 5 s cuts (metrics venv)
   transcribe.py     Whisper check of the recordings against scripts.json (metrics venv)
   score.py          speaker similarity, WER/CER, timings -> out/results.csv (metrics venv)
-  report.py         out/report.html listening page (stdlib)
+  report.py         out/report.html listening page (stdlib); --root for the pretrained pipeline
+  pretrained.py     the pretrained demo voice: inspect → segment → clean → refs → train → generate
+                    → effect → score → report → install (see "Pretrained demo voice")
+  pretrained_*.py   its steps: prep (inspect/segment/refs), clean, train, effect
+  clone-lines.ts    prints the scenario's clone lines as JSON (node), for pretrained.py
   asr.py textnorm.py  Whisper wrapper and text normaliser shared by transcribe/score
   lines.json        the target lines (committed)
   scripts.json      what the friend was asked to read (committed)
@@ -29,6 +34,10 @@ scripts/voice-clone/
   recordings/       (gitignored) <name>.<ext>, <name>.txt (confirmed transcript), prepared/
   out/              (gitignored) out/<machine>/<engine>/<mode>/<ref>__<line>__t<N>.wav, logs, results
   .venvs/           (gitignored) one uv venv per engine + metrics
+  .vendor/          (gitignored) the VoxCPM repo at tag 2.0.3, for its training script
+  recordings/pretrained/<speaker>/   (gitignored) the demo speaker's recordings
+  out/pretrained/<speaker>/          (gitignored) segments, refs, LoRA runs, candidates, report
+  pretrained/       (gitignored) the clips the app serves in PRETRAINED_AUDIO mode + manifest
 ```
 
 Each engine script reads a job file, loads its model **once**, runs every job, and appends a row
@@ -185,9 +194,15 @@ The numbers are a guide. The listening page decides: `python3 run.py report` →
 
 ## In the app: clone the player's voice
 
-"Bhai, urgent" (Trust Me Bro) can play its voice notes in the player's own voice. After the
-intro the player reads a short Hindi passage aloud (15 to 20 s); the app sends it to a local
-VoxCPM2 server, and the voice notes come out in their voice. Localhost only:
+"Bhai, urgent" (Trust Me Bro) plays its voice notes in "the player's" voice. After the intro
+the player reads a short passage aloud (15 to 20 s) on the record screen: timer, level meter,
+listen back, record again, skip. What happens next depends on one server variable,
+`PRETRAINED_AUDIO` (`.env.local`; default off).
+
+### Live (`PRETRAINED_AUDIO` off, the default)
+
+The player reads the Hindi script; the app sends it to a local VoxCPM2 server and the voice
+notes come out in their voice, in Hindi. Localhost only:
 
 ```bash
 npm run voice-server        # or: python3 scripts/voice-clone/run.py serve [--device cpu] [--port 8765]
@@ -197,12 +212,138 @@ npm run dev                 # in another terminal; the app finds the server at 1
 - Settings are the lab's winners: hifi mode, cfg 2.0, 10 steps, the _script_ as transcript
   (round 2: as good as the exact transcript). Under 8 s of speech it clones from the audio
   alone.
-- The scenario holds the script and each voice note's Hindi line (`voiceClone`, and `clone`
-  on a voice note); the API route only ever asks the model to say those lines.
+- The scenario holds the scripts and each voice note's lines (`voiceClone.script` and a
+  voice note's `clone`, each `{ hi, en }`); the API route only ever asks the model to say
+  those lines.
 - Nothing is stored: the recording lives in a temp dir for one request, the clips only in the
   browser's memory until the player leaves. Without the server the record step offers the
   stock voices instead.
 - On the Mac the first voice note takes ~25 s; the rest are made while the chat plays.
+
+### Pretrained (`PRETRAINED_AUDIO=on`, a demo mode)
+
+For a live demo by one known person: the voice notes play English clips made ahead of time
+from that person's voice with a fine-tuned model (below), and the app behaves as if it cloned
+them live. English only, in every locale.
+
+- The record screen looks and works the same, with the English script. "Use this recording"
+  drops the recording in the browser (it is never uploaded), shows "Copying your voice…" for
+  ~9 s (±1 s), fetches the clips in that time, then opens the chat. No label anywhere says the
+  clips are pre-made; the usual "Simulation" label stays.
+- No voice server needed; the record step never says "offline" in this mode. The server
+  refuses recordings (`POST /api/voice-clone` answers 409).
+- Clips are served by `GET /api/voice-clone/pretrained?dojoId=&scenarioId=&messageId=`, only in
+  this mode and only for voice notes with a clone line, `Cache-Control: no-store`, from
+  `pretrained/` here (gitignored, never under `public/`):
+
+  ```
+  pretrained/manifest.json                       {version, speaker, clips: {"<dojo>/<scenario>/<msg>": {text, source, installedAt}}}
+  pretrained/<speaker>/<dojo>/<scenario>/<msg>.wav
+  ```
+
+  A missing clip plays the stock voice for that note, and the server logs a warning naming the
+  file. A clip made for an older line plays but logs a warning to make it again.
+
+- Replays keep the clips, as in live mode.
+
+```bash
+python3 scripts/voice-clone/pretrained.py placeholder   # macOS `say` stand-ins, for testing
+PRETRAINED_AUDIO=on npm run dev
+```
+
+## Pretrained demo voice: making the clips
+
+`pretrained.py` runs the whole thing; each step runs in the lab venv it needs. Everything it
+reads and writes is biometric data and gitignored: `recordings/pretrained/`, `out/pretrained/`,
+`pretrained/`, `.vendor/`. Nothing is uploaded. `out/pretrained/<speaker>/report.html` is a
+local file: never publish or upload it.
+
+**Gentle by default.** Heavy steps run with 2 CPU threads, at background priority (macOS
+efficiency cores), and paused for half of every 10 s, GPU included, so the fans stay calm.
+That roughly doubles each step's time. `--full-speed` runs flat out; `--duty 0.3` is quieter
+still. (On Windows only the full-speed path exists.)
+
+1. **Recordings.** Put every file in `recordings/pretrained/<speaker>/` (any format; lowercase
+   speaker name). Add more any time and rerun from step 3.
+2. **Inspect:** `python3 pretrained.py inspect <speaker>`. Sample rate and codec, loudness, noise
+   floor and SNR, real (flat) clipping vs recoverable MP3 overs, bandwidth, mains hum, noise
+   gating, a music bed (tonal pauses), language.
+3. **Segment:** `python3 pretrained.py segment <speaker>`. Cuts at real pauses in the audio
+   (Whisper's word timings drift by up to half a second, too much to cut on), preferring the
+   pauses Whisper puts a sentence end at, 1.5 to 15 s each. Each utterance is transcribed on
+   its own with word confidences, cross-checked against the long-form transcript, and checked
+   for SNR, clipping, cut-off edges, digits, repetition and a different speaker (ECAPA).
+   **Review `out/pretrained/<speaker>/segments.tsv`**: `keep` is yes / check / no, and `text`
+   must be exactly what was said, numbers in words. Rerunning only adds new recordings.
+4. **Clean (if inspect found a music bed or noise):** `python3 pretrained.py clean <speaker>`.
+   ZipEnhancer (VoxCPM's own denoiser, already cached) writes 16 kHz copies to
+   `segments-clean/`. Slow on CPU (~1.5 min per utterance at full speed); it resumes where it
+   stopped. Listen to a few pairs: a denoiser can dull the voice.
+5. **Hifi prompt:** `python3 pretrained.py refs <speaker>`. Picks the 15 to 30 s run of
+   consecutive utterances most like the speaker overall (ECAPA), avoiding acronyms, as
+   `refs/en-short`, plus ~60 s of others as `refs/en-full` for scoring. `--use id,id` to choose.
+6. **Fine-tune:** `python3 pretrained.py train <speaker> [--raw] [--skip-check] [--run NAME]`.
+   LoRA (r 32, alpha 32, LM + DiT) with the VoxCPM repo's training script, 500 steps × batch 2
+   × 4 accumulation, a checkpoint every 100 steps. Uses `segments-clean/` unless `--raw`;
+   `--skip-check` trains on the confident utterances while `check` rows wait for review.
+   Ctrl-C saves a checkpoint; the same `--run` resumes.
+7. **Candidates:** `python3 pretrained.py generate <speaker> [--lora RUN[/step_0000300]]`. For
+   each clone line, 8 takes with seeds 1234…1241 of: `base-hifi` (no LoRA, hifi with the
+   prompt), `lora-hifi@RUN` and `lora-noref@RUN` (the LoRA alone). Optionally
+   `python3 pretrained.py effect <speaker>`: a `+wa` copy of each take with a quiet
+   hospital-ward bed and an Opus 24 kbps round trip (raw takes stay).
+8. **Choose:** `python3 pretrained.py score <speaker>` then `python3 pretrained.py report
+<speaker>` and open `out/pretrained/<speaker>/report.html`: one group per line, the real
+   prompt pinned on top, Blind mode, two ratings per clip, Export ratings.
+   `python3 pretrained.py install <speaker> --ratings <export.json>` lists the top takes per
+   line; install your picks with
+   `python3 pretrained.py install <speaker> --pick ask-voice=<clip> --pick ct-voice=<clip>`.
+   That copies them into `pretrained/<speaker>/…` and writes `pretrained/manifest.json`.
+
+The clone lines come from the scenario data (`clone-lines.ts`, via node), cached in
+`out/pretrained/clone-lines.json` for machines without `node_modules`.
+
+**The VoxCPM repo (one time, ~10 MB of code).** Training uses the repo's own script, pinned to
+tag 2.0.3, whose `src/voxcpm` is byte-identical to the installed `voxcpm` 2.0.3 that generates:
+
+```sh
+git clone --depth 1 --branch 2.0.3 https://github.com/OpenBMB/VoxCPM.git scripts/voice-clone/.vendor/VoxCPM
+```
+
+**On this Mac (M5 Pro, 24 GB).** Training runs on MPS in float32 (the script's mixed precision
+is CUDA-only). It works, but slowly: a few seconds per sample at full speed, so 500 steps take
+hours, and gentle mode doubles that. Fine overnight; for faster turnarounds use the Windows
+laptop.
+
+### Fine-tuning on the Windows laptop (NVIDIA GPU)
+
+Same prerequisites as the lab's Windows section above (driver with CUDA 12.8+, uv, FFmpeg,
+Git, the repo checked out). In PowerShell, from the repo root:
+
+1. **Copy the data over** by USB or drive, never through a cloud folder: from the Mac,
+   `scripts/voice-clone/out/pretrained/<speaker>/` (segments, `segments.tsv`, `refs/`,
+   `refs.json`) and `scripts/voice-clone/out/pretrained/clone-lines.json`, into the same paths.
+2. **Venvs with CUDA PyTorch:**
+   ```powershell
+   uv run --no-project --python 3.11 scripts\voice-clone\run.py setup --cuda --engines voxcpm2,metrics
+   ```
+3. **The VoxCPM repo** (pinned to 2.0.3):
+   ```powershell
+   git clone --depth 1 --branch 2.0.3 https://github.com/OpenBMB/VoxCPM.git scripts\voice-clone\.vendor\VoxCPM
+   ```
+4. **The VoxCPM2 weights** (a few GB, once, unless the lab already ran here):
+   ```powershell
+   scripts\voice-clone\.venvs\voxcpm2\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('openbmb/VoxCPM2')"
+   ```
+5. **Train, then make the candidates:**
+   ```powershell
+   uv run --no-project --python 3.11 scripts\voice-clone\pretrained.py train <speaker> --run win-v1
+   uv run --no-project --python 3.11 scripts\voice-clone\pretrained.py generate <speaker> --device cuda --lora win-v1
+   ```
+   (`--raw` / `--skip-check` as on the Mac.) CUDA trains in bf16 with the repo's AMP.
+6. **Back to the Mac:** copy `out/pretrained/<speaker>/train/win-v1/` and
+   `out/pretrained/<speaker>/<windows-machine>/` back, then run `effect`, `score` and `report`
+   on the Mac, so every clip is scored by the same Whisper.
 
 ## Findings so far
 

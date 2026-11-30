@@ -2,7 +2,7 @@
 
     python pretrained.py inspect <speaker>                 -> out/pretrained/<speaker>/inspect.json
     python pretrained.py segment <speaker> [--force] [--lang en]
-    python pretrained.py refs    <speaker> [--use id,id,...] [--allow-check]
+    python pretrained.py refs    <speaker> [--use id,id,...] [--skip-check]
 
 inspect: per recording, what will hurt the clone: sample rate and codec, loudness, noise floor
 and SNR, clipping, bandwidth, mains hum, noise gating, and the language Whisper hears.
@@ -23,6 +23,7 @@ refs/ and refs.json. --use picks the prompt's utterances yourself.
 
 import csv
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -541,7 +542,7 @@ def refs(speaker: str, use: list[str] | None, allow_check: bool) -> int:
     pending = [r["id"] for r in rows if r["keep"] == "check"]
     if pending and not allow_check:
         sys.exit(f"{len(pending)} utterance(s) still marked check ({', '.join(pending[:8])}"
-                 f"{'…' if len(pending) > 8 else ''}): set keep to yes or no in segments.tsv")
+                 f"{'…' if len(pending) > 8 else ''}): set keep to yes or no in segments.tsv, or pass --skip-check")
     kept = [r for r in rows if r["keep"] == "yes" and r["text"].strip()]
     if not kept:
         sys.exit("No utterances with keep=yes")
@@ -579,9 +580,12 @@ def refs(speaker: str, use: list[str] | None, allow_check: bool) -> int:
                         break
                     if total >= REF_MIN_S:
                         window = run[a:b + 1]
+                        # Acronyms ("IS", "ICT") read ambiguously as text, so the prompt's
+                        # transcript and audio disagree: avoid them.
+                        acronyms = sum(len(re.findall(r"\b[A-Z]{2,}\b", r["text"])) for r in window)
                         score = (np.mean([sim[r["id"]] for r in window])
                                  + 0.02 * min(float(r["conf"]) for r in window)
-                                 - 0.002 * abs(total - REF_TARGET_S))
+                                 - 0.002 * abs(total - REF_TARGET_S) - 0.03 * acronyms)
                         if score > best_score:
                             best, best_score = [r["id"] for r in window], score
         if best is None:
@@ -651,7 +655,7 @@ def main(argv: list[str]) -> int:
         return segment(speaker, "--force" in rest, lang)
     if cmd == "refs":
         use = rest[rest.index("--use") + 1].split(",") if "--use" in rest else None
-        return refs(speaker, use, "--allow-check" in rest)
+        return refs(speaker, use, "--skip-check" in rest)
     sys.exit(f"unknown command {cmd}\n{__doc__}")
 
 
