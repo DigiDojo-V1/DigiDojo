@@ -254,6 +254,54 @@ const en = {
   "tg.chat6.preview": "🖼 Photo",
   "tg.chat6.time": "Yesterday",
 
+  // WhatsApp (decorative app chrome; the other chats are fictional people)
+  "wa.appName": "WhatsApp",
+  "wa.today": "Today",
+  "wa.encrypted":
+    "Messages and calls are end-to-end encrypted. Only people in this chat can read, listen to, or share them. Learn more",
+  "wa.notContact": "Not a contact · No groups in common",
+  "wa.safetyTools": "Safety tools",
+  "wa.block": "Block",
+  "wa.add": "Add",
+  "wa.messagePlaceholder": "Message",
+  "wa.typeMessage": "Type a message",
+  "wa.search": "Search or start a new chat",
+  "wa.filterAll": "All",
+  "wa.filterUnread": "Unread",
+  "wa.filterFavourites": "Favourites",
+  "wa.filterGroups": "Groups",
+  "wa.archived": "Archived",
+  /** A message's time from minutes after midnight, e.g. 1182 → "7:42 pm". */
+  "wa.time": (minutes: number) => {
+    const h = Math.floor(minutes / 60) % 24;
+    const m = String(minutes % 60).padStart(2, "0");
+    return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? "am" : "pm"}`;
+  },
+  "wa.chat1.name": "Mummy ❤️",
+  "wa.chat1.preview": "Beta, reached home? Call me",
+  "wa.chat1.time": "7:31 pm",
+  "wa.chat2.name": "CSE '27 🎓",
+  "wa.chat2.preview": "Rohan: who has the DBMS notes?? 😭",
+  "wa.chat2.time": "7:18 pm",
+  "wa.chat3.name": "Rohan",
+  "wa.chat3.preview": "📷 Photo",
+  "wa.chat3.time": "6:05 pm",
+  "wa.chat4.name": "Sneha",
+  "wa.chat4.preview": "haha okay, see you Monday",
+  "wa.chat4.time": "Yesterday",
+  "wa.chat5.name": "Papa",
+  "wa.chat5.preview": "📞 Missed voice call",
+  "wa.chat5.time": "Yesterday",
+  "wa.chat6.name": "Kabir",
+  "wa.chat6.preview": "match on sunday? 🏏",
+  "wa.chat6.time": "Yesterday",
+  "wa.chat7.name": "Hostel Memes 😹",
+  "wa.chat7.preview": "Aditya: 🎥 Video",
+  "wa.chat7.time": "Thursday",
+  "wa.chat8.name": "Aditya",
+  "wa.chat8.preview": "bro send the assignment pdf",
+  "wa.chat8.time": "Wednesday",
+
   // Primer
   "primer.start": "Start simulation",
   "primer.howToPlay": "How to play",
@@ -932,6 +980,13 @@ const hinglish: Partial<UiDict> = {
   "tg.chat3.preview": "Khana khaya? Free ho toh call karna",
   "tg.chat4.preview": "Priya: Accounts assignment Friday ko due hai",
   "tg.chat5.preview": "ok eco notes abhi bhej raha hoon",
+  "wa.today": "Aaj",
+  "wa.notContact": "Contact mein nahi · Koi common group nahi",
+  "wa.chat1.preview": "Beta, ghar pahunch gaye? Call karna",
+  "wa.chat2.preview": "Rohan: DBMS ke notes kiske paas hain?? 😭",
+  "wa.chat4.preview": "haha okay, Monday ko milte hain",
+  "wa.chat6.preview": "sunday ko match? 🏏",
+  "wa.chat8.preview": "bro assignment ki pdf bhej de",
 
   // Primer
   "primer.start": "Simulation shuru karo",

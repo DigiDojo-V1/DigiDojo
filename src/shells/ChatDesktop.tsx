@@ -5,8 +5,6 @@ import { AnimatePresence, MotionConfig } from "motion/react";
 import {
   Bell,
   BriefcaseBusiness,
-  CircleDashed,
-  EllipsisVertical,
   Flag,
   House,
   Image as ImageIcon,
@@ -18,7 +16,6 @@ import {
   Plus,
   Search,
   Send,
-  Settings,
   Smile,
   Star,
   UserRound,
@@ -42,13 +39,13 @@ import {
 } from "./chat-parts";
 import { InstagramDesktop } from "./instagram/InstagramDesktop";
 import { TelegramDesktop } from "./telegram/TelegramDesktop";
+import { WhatsAppDesktop } from "./whatsapp/WhatsAppDesktop";
 import type { ShellProps } from "./types";
 
 /** How each app looks on a desktop browser. Layout and colours only: no logos or wordmarks.
- * Instagram and Telegram have their own full replicas in `./instagram/` and `./telegram/`. */
+ * Instagram, Telegram and WhatsApp have their own full replicas in `./instagram/`, `./telegram/`
+ * and `./whatsapp/`. */
 interface DesktopLook {
-  /** Narrow icon column on the far left. */
-  rail?: "messenger";
   /** Global top nav with a centred page (the professional network). */
   topNav?: boolean;
   page: string;
@@ -69,32 +66,9 @@ interface DesktopLook {
 /** Apps with a desktop web version. SMS is phone-only: it shows in a phone mockup instead. */
 export type DesktopChatTheme = Exclude<ChatTheme, "sms">;
 
-type GenericDesktopTheme = Exclude<DesktopChatTheme, "instagram" | "telegram">;
+type GenericDesktopTheme = Exclude<DesktopChatTheme, "instagram" | "telegram" | "whatsapp">;
 
 const LOOKS: Record<GenericDesktopTheme, DesktopLook> = {
-  whatsapp: {
-    rail: "messenger",
-    page: "bg-[#f0f2f5]",
-    sidebar: "bg-white border-r border-[#e9edef]",
-    sidebarTitle: "text-[22px] font-bold text-[#111b21]",
-    search: "bg-[#f0f2f5] rounded-full",
-    activeRow: "bg-[#f0f2f5]",
-    activeMuted: "text-[#667781]",
-    threadHeader: "bg-[#f0f2f5] text-[#111b21] border-l border-[#d1d7db]",
-    wallpaper: "bg-[#efeae2]",
-    composer: "bg-[#f0f2f5]",
-    composerInput: "bg-white rounded-lg",
-    bubbles: {
-      them: "bg-white text-[#111b21]",
-      me: "bg-[#d9fdd3] text-[#111b21]",
-      system: "bg-[#ffeecd] text-[#54656f]",
-      sender: "text-[#1fa855]",
-      headerMuted: "text-[#667781]",
-      avatar: "bg-[#dfe5e7] text-[#54656f]",
-      bubbleMax: "max-w-[65%]",
-    },
-    headerIcons: [Video, Search, EllipsisVertical],
-  },
   linkedin: {
     topNav: true,
     page: "bg-[#f4f2ee]",
@@ -124,6 +98,7 @@ const LOOKS: Record<GenericDesktopTheme, DesktopLook> = {
 export function ChatDesktop({ theme, ...props }: ShellProps & { theme: DesktopChatTheme }) {
   if (theme === "instagram") return <InstagramDesktop {...props} />;
   if (theme === "telegram") return <TelegramDesktop {...props} />;
+  if (theme === "whatsapp") return <WhatsAppDesktop {...props} />;
   return <GenericChatDesktop theme={theme} {...props} />;
 }
 
@@ -289,7 +264,6 @@ function GenericChatDesktop({
           </div>
         ) : (
           <div className="flex min-h-0 flex-1">
-            {look.rail !== undefined && <IconRail />}
             <div className={aside === undefined ? "hidden xl:flex" : "hidden 2xl:flex"}>{list}</div>
             {thread}
             {evidence}
@@ -389,35 +363,6 @@ function Composer({ look, placeholder }: { look: DesktopLook; placeholder: strin
         <Mic className="size-6 shrink-0" />
       )}
     </div>
-  );
-}
-
-/** Far-left icon column of a messenger app on desktop. Decorative. */
-function IconRail() {
-  const top: LucideIcon[] = [MessageSquareText, CircleDashed, Users];
-  return (
-    <nav
-      aria-hidden
-      className="flex w-16 shrink-0 flex-col items-center gap-2 border-r border-[#d1d7db] bg-[#f0f2f5] py-4 text-[#54656f]"
-    >
-      {top.map((Icon, i) => (
-        <span
-          key={i}
-          className={cn(
-            "flex size-11 items-center justify-center rounded-full",
-            i === 0 && "bg-[#d9dbdf]",
-          )}
-        >
-          <Icon className="size-6" strokeWidth={i === 0 ? 2.5 : 2} />
-        </span>
-      ))}
-      <span className="mt-auto flex flex-col items-center gap-3">
-        <Settings className="size-6" />
-        <span className="flex size-8 items-center justify-center rounded-full bg-black/10">
-          <UserRound className="size-4" />
-        </span>
-      </span>
-    </nav>
   );
 }
 
