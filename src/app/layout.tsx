@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 const SITE_URL = "https://digidojo.vasumitragajbhiye.com";
 const TITLE = "DigiDojo: Scam Season";
 const DESCRIPTION =
-  "Practise against real scams inside fake versions of the apps they happen in: chats, calls, job offers and UPI requests, then see every red flag you missed.";
+  "Practise against real scams inside fake versions of the apps they happen in: chats, emails, job offers and live phone calls, then see every red flag you missed.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
