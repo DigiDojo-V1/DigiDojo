@@ -1,74 +1,109 @@
-# DigiDojo: Scam Season
+<div align="center">
 
-DigiDojo is a mobile-first webapp where Indians aged 15 to 25 practise against real scams inside fake versions of the apps those scams happen in.
-Players make the decisions, see the consequence, rewind to the moment they slipped, and get a debrief naming each red flag and the trick behind it.
+<a href="https://digidojo.vasumitragajbhiye.com"><img src="docs/readme/banner.png" alt="DigiDojo: practise against real scams, inside fake versions of the apps they happen in." width="100%"></a>
 
-Full product, learning design and scenario format: [`docs/CONTEXT.md`](docs/CONTEXT.md).
-How the team works (setup, adding a scenario, shipping): [`docs/HOW_WE_WORK.md`](docs/HOW_WE_WORK.md).
+### Get scammed here, so you don't get scammed out there.
 
-Repo: https://github.com/DigiDojo-V1/DigiDojo
+**[Play it live →](https://digidojo.vasumitragajbhiye.com)**
 
-## Setup
+![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
+![Gemini Live](https://img.shields.io/badge/Voice-Gemini%20Live-6872ff)
+![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000?logo=vercel&logoColor=white)
 
-You need Node **24** (the version in `.nvmrc`; Node 22+ also works) and npm.
+</div>
+
+---
+
+Indians lost **₹22,495 crore** to cyber fraud in 2025. Most awareness efforts are ads and videos: they tell you scams exist, but never let you practise spotting one.
+
+**DigiDojo** is a mobile-first web app where 15 to 25 year-olds live through the scams that actually target them, inside realistic fake versions of the apps those scams happen in. You read the messages, flag what feels off, make the call, and see what it costs you. Then a debrief shows every red flag you caught or missed, and the trick behind each one.
+
+<p align="center">
+  <img src="docs/readme/home.jpg" alt="DigiDojo home: the Easy Money dojo" width="100%">
+</p>
+
+## How a round works
+
+|                        |                                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1 · Live it**        | Messages arrive in real time, in a chat, inbox or call that looks like the real app.                                                                      |
+| **2 · Flag it**        | Select any words that seem suspicious and say why. Nothing marks where the red flags are.                                                                 |
+| **3 · Decide**         | At each turn, pick a reply. Pay the "VIP task fee"? Share the OTP? Walk away?                                                                             |
+| **4 · Face it**        | Every path ends somewhere real: safe, a missed opportunity, or the exact rupees you lost.                                                                 |
+| **5 · Rewind & learn** | Jump back to the moment you slipped, then get a 60-second debrief: your spotting score, whether you lean too trusting or too jumpy, and one rule to keep. |
+
+Not everything is a scam. Every dojo mixes in genuine messages, and false alarms cost points, so the game trains judgement, not blanket suspicion.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/chat-telegram.jpg" alt="A task scam playing out in a fake Telegram group"></td>
+    <td width="50%"><img src="docs/readme/job-recruiter.jpg" alt="A recruiter message in a fake professional-network inbox"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>A task scam escalates in a group chat</sub></td>
+    <td align="center"><sub>A recruiter who checks out, until the dates don't</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/outcome.jpg" alt="Outcome screen: ₹32,370 lost"></td>
+    <td width="50%"><img src="docs/readme/debrief.jpg" alt="Debrief: spotting skill, lean meter and rank"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The cost, in rupees, and what to do in the first hour</sub></td>
+    <td align="center"><sub>The debrief: what you caught, and why it worked on you</sub></td>
+  </tr>
+</table>
+
+## The four dojos
+
+| Dojo                | The trap                                        | Scenarios                                                                                                                                              |
+| ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 💸 **Easy Money**   | _Earning from home? Check this first._          | Like-videos task scam · renting out your bank account · a paid user study (legit)                                                                      |
+| 💼 **Dream Job**    | _Is that offer letter real or a trap?_          | Pay-to-join internship · recruiter whose dates don't add up · "continue on WhatsApp" · credential-stealing login · inbox triage · a real offer (legit) |
+| 🫂 **Trust Me Bro** | _A friend's voice, a scammer's plan._           | Voice-cloned "bhai, urgent" · free gaming gems · a friend who really needs help (legit)                                                                |
+| 🚔 **Authority**    | _An officer is calling? Don't let fear decide._ | KYC "account frozen in 2 hours" · "digital arrest" video call · a genuine bank fraud alert (legit)                                                     |
+
+## What makes it different
+
+- **Real-feeling apps.** Instagram, Telegram, WhatsApp, Gmail, a professional-network inbox, SMS and phone calls, each with its real desktop layout on laptops and a phone layout on mobile.
+- **Live AI phone calls.** In the Authority dojo the scammer calls you. You talk back with your own voice, and the caller adapts, pressures and improvises in real time (Gemini Live). Afterwards, an AI review rates how you handled it.
+- **Voice cloning, demonstrated.** In Trust Me Bro, a "friend" in trouble sends voice notes that can be cloned from a few seconds of _your own_ voice (with the local voice server), to show how little audio a scammer needs.
+- **Explain it in your own words.** When you flag something, you can say why in a sentence, and AI marks it for bonus points.
+- **English and Hinglish**, switchable at any moment.
+- **Safe by design.** Every person, company and number is fictional. Nothing asks for a real OTP, PIN, card number or password, and nothing you type is stored.
+
+<p align="center">
+  <img src="docs/readme/phone.jpg" alt="The same scenario on a phone" width="300">
+  <br><sub>Built mobile-first, at 390 px</sub>
+</p>
+
+## Built with
+
+Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Motion · Zustand · Zod · Vitest · Gemini Live API · OpenAI · Upstash Redis · Vercel
+
+Every scenario is plain typed data, validated by a Zod schema and played by one shared engine, so a new scam is a new file, not new code. 400+ tests check every scenario's structure, paths and red flags.
+
+## Run it locally
 
 ```bash
-nvm use          # or: nvm install
+git clone https://github.com/DigiDojo-V1/DigiDojo.git
+cd DigiDojo
 npm install
 npm run dev      # http://localhost:3000
 ```
 
-| Script                 | Does                                                             |
-| ---------------------- | ---------------------------------------------------------------- |
-| `npm run dev`          | Dev server                                                       |
-| `npm run build`        | Production build                                                 |
-| `npm run lint`         | ESLint                                                           |
-| `npm run typecheck`    | Generates route types, then `tsc`                                |
-| `npm test`             | Vitest (validates every scenario)                                |
-| `npm run i18n:report`  | Per scenario: fields missing Hinglish (report only, never fails) |
-| `npm run format`       | Prettier, writes changes                                         |
-| `npm run format:check` | Prettier, only checks                                            |
+Needs Node 22 or newer. The AI features are optional: without API keys, calls fall back to reply options and everything else works. See [`docs/DEPLOY_AI.md`](docs/DEPLOY_AI.md) to turn them on.
 
-Before you push: `npm run lint && npm run typecheck && npm test && npm run build`. CI runs the same four.
+## Docs
 
-## Folder map
+- [`docs/CONTEXT.md`](docs/CONTEXT.md): the product, learning design and architecture
+- [`docs/DEVELOPING.md`](docs/DEVELOPING.md): scripts, folder map, adding a scenario
+- [`docs/HOW_WE_WORK.md`](docs/HOW_WE_WORK.md): team workflow
+- [`docs/DEPLOY_AI.md`](docs/DEPLOY_AI.md): live calls, AI marking and rate limits
 
-```
-src/
-  app/                      routes only (home, dojo, player, 404)
-  dojos/
-    registry.ts             ordered list of dojos (lead only)
-    <dojo-id>/
-      index.ts              defineDojo({...}) with its scenarios
-      scenarios/*.ts        one file per scenario
-      components/           dojo-only components, if any
-  engine/                   schema (zod), defineScenario, store, ScenarioPlayer, Debrief, tactics
-  i18n/                     language toggle, UI strings (ui.ts), useT() / useText()
-  shells/                   fake app UIs: ChatShell (whatsapp/telegram/instagram themes), Sms/Upi/Call placeholders
-  components/ui/            shadcn primitives (add with npx shadcn@latest add <name>)
-tests/                      vitest: schema rules + every registered scenario
-docs/CONTEXT.md             the project brief
-```
+## About
 
-## How to add a scenario
+Built by a team of eight as a course project for _Digital Literacy_ at IIM Bangalore.
 
-The usual way: write a script from [`docs/SCENARIO_TEMPLATE.md`](docs/SCENARIO_TEMPLATE.md) and run `/new-scenario <path>` in Claude Code (see [`docs/HOW_WE_WORK.md`](docs/HOW_WE_WORK.md)). The steps below are what that does by hand.
-
-1. Branch from `main`: `git checkout -b <dojo-id>/<short-desc>` (e.g. `easy-money/upi-mule`).
-2. Copy a scenario close to yours (a chat one like `src/dojos/easy-money/scenarios/task-scam.ts`, or an email one like `src/dojos/dream-job/scenarios/legit-offer.ts`) into `src/dojos/<your-dojo>/scenarios/<scenario-id>.ts`.
-3. Rename the export, set `id` (kebab-case) and `dojoId`, and write `title`, `summary`, `legit`, and a `primer` (or `coldRun: true`).
-4. Write the `nodes`: `thread` nodes (app, contact, messages, choices) leading to `outcome` nodes (safe / loss / partial-loss / missed-opportunity). Put `rewindToNodeId` on losses.
-5. Put a `redFlagId` on each message that carries a cue, and define each one in `redFlags` with a `tactic` from the `TACTICS` list in `src/engine/schema.ts`.
-6. Fill in `debrief.rule` (one line) and `debrief.realWorldAction`.
-7. Import it in your dojo's `index.ts` and add it to `scenarios`. If it's your first real scenario, delete `coming-soon.ts`.
-8. Run `npm test` (it tells you exactly which rule is broken), then `npm run dev` and play it at 390 px wide.
-9. Open a PR with screenshots.
-
-Rules: everything fictional (no real brands, logos, banks, agencies or officer names); never ask for real OTPs, PINs, card numbers or passwords; write all player-facing text in English as plain strings (Hinglish is added later with `/translate-hinglish <scenario file>`, never changing the English); each dojo needs at least one **legit** scenario so rejecting everything never wins.
-
-## Branches and PRs
-
-- Never commit to `main`. Branch as `<dojo-id>/<short-desc>`. Shared work uses `core/<short-desc>`.
-- Stay in your dojo folder. Never import from another dojo. Need something shared? Propose it for `src/engine/` or `src/shells/` in its own PR.
-- Small PRs into `main`. CI must pass and one teammate must approve (see `.github/CODEOWNERS`).
-- Commit messages: imperative and short (`Add UPI collect-request screen`).
+> If you've lost money to a scam in India, call **1930** right away and report it at **[cybercrime.gov.in](https://cybercrime.gov.in)**.

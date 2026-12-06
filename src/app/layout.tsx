@@ -16,9 +16,29 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = "https://digidojo.vasumitragajbhiye.com";
+const TITLE = "DigiDojo: Scam Season";
+const DESCRIPTION =
+  "Practise against real scams inside fake versions of the apps they happen in: chats, emails, job offers and live phone calls, then see every red flag you missed.";
+
 export const metadata: Metadata = {
-  title: "DigiDojo: Scam Season",
-  description: "Practise against real scams inside fake versions of the apps they happen in.",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "DigiDojo",
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "DigiDojo",
+    title: TITLE,
+    description: DESCRIPTION,
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = {
