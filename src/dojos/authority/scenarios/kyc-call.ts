@@ -76,7 +76,7 @@ export const kycCall = defineScenario({
           },
           {
             name: "Information gathering",
-            say: "You'll verify her right now on this call: ask her to confirm her full name, date of birth, PAN, the last four digits of her Aadhaar and her account number. Ask for one or two at a time and thank her warmly for each: you're doing the right thing, just a few more details.",
+            say: "You'll verify her right now on this call: ask her to confirm her full name, date of birth, PAN, the last four digits of her Aadhaar and her account number. Ask for one at a time and thank her warmly for each: you're doing the right thing, just a few more details.",
             redFlagIds: ["kyc-asks-details", "kyc-flattery"],
           },
           {
