@@ -315,9 +315,11 @@ const en = {
   "clone.body":
     "Scammers can copy a voice from a few seconds of audio. To show you how little it takes, we'll copy yours: in this story, the voice notes will speak in your voice.",
   "clone.checking": "Getting ready…",
+  "clone.offlineTitle": "Voice cloning",
   "clone.offline":
-    "Voice copying isn't running on this computer, so the voice notes use a stock voice.",
-  "clone.continue": "Continue",
+    "Voice cloning needs a local model. Clone our GitHub repo and run it on your computer to try it.",
+  "clone.setupLink": "Local setup on GitHub",
+  "clone.continue": "Continue with a stock voice",
   "clone.readThis": "Read this aloud, at your normal pace",
   "clone.record": "Start recording",
   "clone.skip": "Skip, use a stock voice",
@@ -934,6 +936,11 @@ const hinglish: Partial<UiDict> = {
   "nav.back": "Wapas",
   "nav.backToHome": "Home pe wapas",
   "nav.backToDojo": "Dojo pe wapas",
+  "clone.offlineTitle": "Voice cloning",
+  "clone.offline":
+    "Voice cloning ke liye local model chahiye. Try karne ke liye GitHub repo clone karke apne computer par chalao.",
+  "clone.setupLink": "GitHub par local setup",
+  "clone.continue": "Stock voice ke saath aage badho",
   "language.label": "Bhasha",
   "simulation.badgeAria": "Yeh ek simulation hai",
 

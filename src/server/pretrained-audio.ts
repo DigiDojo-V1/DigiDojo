@@ -15,7 +15,7 @@ import { cloneJob } from "./voice-clone";
  */
 
 export function pretrainedAudioOn(env: Record<string, string | undefined>): boolean {
-  return env.PRETRAINED_AUDIO?.trim().toLowerCase() === "on";
+  return env.NODE_ENV !== "production" && env.PRETRAINED_AUDIO?.trim().toLowerCase() === "on";
 }
 
 /** The serving folder, gitignored. */
