@@ -4,8 +4,7 @@ import type { CloneLang, Scenario } from "@/engine/schema";
 /**
  * The bridge to the local voice-clone model (scripts/voice-clone/server.py, `npm run
  * voice-server`). It runs on the same machine as the dev server, so it's on by default in
- * development and off in production unless VOICE_CLONE_URL names it. VOICE_CLONE_URL=off turns
- * it off everywhere.
+ * development and off in production. VOICE_CLONE_URL=off turns it off during development too.
  *
  * The player's recording passes through in memory: nothing here stores or logs it.
  */
@@ -16,6 +15,7 @@ export const MAX_RECORDING_BYTES = 5 * 1024 * 1024;
 const SEED = 1234;
 
 export function voiceCloneUrl(env: Record<string, string | undefined>): string | undefined {
+  if (env.NODE_ENV === "production") return undefined;
   const set = env.VOICE_CLONE_URL?.trim();
   if (set === "off") return undefined;
   if (set !== undefined && set !== "") return set.replace(/\/+$/, "");

@@ -5,11 +5,9 @@ import type { Locale } from "@/i18n/locale";
 import { resolveText } from "@/i18n/text";
 import { MicError, PcmPlayer, startMic, type Mic } from "@/lib/voice/audio";
 import { ElevenLabsSession } from "@/lib/voice/elevenlabs-session";
-import { LiveSession } from "@/lib/voice/live-session";
 import {
-  TokenResponseSchema,
-  type LiveSessionHandlers,
-  type TokenResponse,
+  ElevenLabsTokenSchema,
+  type ElevenLabsToken,
   type ToolCall,
   type VoiceSession,
 } from "@/lib/voice/session";
@@ -61,13 +59,6 @@ const READY_TIMEOUT_MS = 15_000;
 const REPORT_TIMEOUT_MS = 32_000;
 /** After the caller says goodbye, wait for its last words to play out, at most this long. */
 const DRAIN_MAX_MS = 8_000;
-
-/** The session for whichever provider the server picked. */
-function openSession(token: TokenResponse, handlers: LiveSessionHandlers): VoiceSession {
-  return token.provider === "elevenlabs"
-    ? new ElevenLabsSession(token, handlers)
-    : new LiveSession(token, handlers);
-}
 
 /**
  * Everything about one live voice call: the mic, the caller's voice, the transcript, what the
@@ -336,7 +327,7 @@ export function useLiveCall({
     }
 
     setStep("setup");
-    let token: TokenResponse;
+    let token: ElevenLabsToken;
     try {
       const res = await fetch("/api/call/token", {
         method: "POST",
@@ -345,7 +336,7 @@ export function useLiveCall({
       });
       if (res.status === 503) return fail("voice-off");
       if (!res.ok) return fail("connect");
-      token = TokenResponseSchema.parse(await res.json());
+      token = ElevenLabsTokenSchema.parse(await res.json());
     } catch {
       return fail("connect");
     }
@@ -353,7 +344,7 @@ export function useLiveCall({
 
     ended.current = false;
     ready.current = false;
-    const live = openSession(token, {
+    const live = new ElevenLabsSession(token, {
       onReady: () => {
         if (ready.current || cancelled()) return;
         ready.current = true;

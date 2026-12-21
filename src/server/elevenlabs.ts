@@ -6,7 +6,7 @@ import {
   elevenLabsAgentName,
   type ElevenLabsAgentConfig,
 } from "./elevenlabs-agent";
-import { elevenLabsSettingsFrom, voiceProvider, voiceStatus } from "./voice-config";
+import { elevenLabsSettingsFrom, voiceStatus } from "./voice-config";
 
 /**
  * ElevenLabs Agents for live voice calls. On with `VOICE_ELEVENLABS=on` and `ELEVENLABS_API_KEY`
@@ -23,14 +23,11 @@ const AgentList = z.object({
 const CreatedAgent = z.object({ agent_id: z.string().min(1) });
 const SignedUrl = z.object({ signed_url: z.string().startsWith("wss://") });
 
-let cached: { minter: TokenMinter } | null | undefined;
+let cached: { minter: TokenMinter } | undefined;
 
 export function getElevenLabsVoice(): { minter: TokenMinter } | null {
+  if ("off" in voiceStatus(process.env)) return null;
   if (cached !== undefined) return cached;
-  if ("off" in voiceStatus(process.env) || voiceProvider(process.env) !== "elevenlabs") {
-    cached = null;
-    return cached;
-  }
 
   const apiKey = process.env.ELEVENLABS_API_KEY ?? "";
   const settings = elevenLabsSettingsFrom(process.env);

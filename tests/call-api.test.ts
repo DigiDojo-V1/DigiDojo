@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getScenario } from "@/dojos/registry";
 import {
   geminiMinter,
@@ -16,6 +16,8 @@ import { elevenLabsAgentConfig, elevenLabsAgentName } from "@/server/elevenlabs-
 import { strictJsonSchema } from "@/server/json-schema";
 import { elevenLabsSettingsFrom, voiceProvider, voiceStatus } from "@/server/voice-config";
 
+vi.mock("server-only", () => ({}));
+
 const ref = { dojoId: "authority", scenarioId: "kyc-call", nodeId: "kyc-call", locale: "en" };
 const allow = async () => true;
 const withinDailyCap = allow;
@@ -32,21 +34,27 @@ function minter(model = "live-model"): TokenMinter & { calls: unknown[] } {
 }
 
 describe("voice switch", () => {
-  it("is on with a key, off without one or when switched off", () => {
-    expect(voiceStatus({ GEMINI_API_KEY: "k" })).toEqual({ on: true });
+  it("stays off even with a legacy Gemini key", () => {
+    expect(voiceStatus({ GEMINI_API_KEY: "k", VOICE_AI: "on" })).toHaveProperty("off");
     expect(voiceStatus({})).toHaveProperty("off");
     expect(voiceStatus({ GEMINI_API_KEY: "k", VOICE_AI: "off" })).toHaveProperty("off");
   });
 
-  it("moves calls to ElevenLabs only when VOICE_ELEVENLABS is on, with its own key", () => {
-    expect(voiceProvider({})).toBe("gemini");
-    expect(voiceProvider({ VOICE_ELEVENLABS: "off" })).toBe("gemini");
+  it("requires ElevenLabs opt-in, a key, and an explicit non-Google language model", () => {
+    expect(voiceProvider({})).toBe("off");
+    expect(voiceProvider({ VOICE_ELEVENLABS: "off" })).toBe("off");
     expect(voiceProvider({ VOICE_ELEVENLABS: " ON " })).toBe("elevenlabs");
     const on = { VOICE_ELEVENLABS: "on" };
-    expect(voiceStatus({ ...on, ELEVENLABS_API_KEY: "k" })).toEqual({ on: true });
-    // A Gemini key alone doesn't count once calls are on ElevenLabs.
     expect(voiceStatus({ ...on, GEMINI_API_KEY: "k" })).toHaveProperty("off");
-    expect(voiceStatus({ ...on, ELEVENLABS_API_KEY: "k", VOICE_AI: "off" })).toHaveProperty("off");
+    const configured = { ...on, ELEVENLABS_API_KEY: "k" };
+    for (const llm of [undefined, "", "gemini-3.5-flash", "GEMINI-2.5-flash", "auto"])
+      expect(voiceStatus({ ...configured, ELEVENLABS_LLM: llm })).toHaveProperty("off");
+    const nonGoogle = { ...configured, ELEVENLABS_LLM: "gpt-4o-mini" };
+    expect(voiceStatus(nonGoogle)).toEqual({ on: true });
+    expect(voiceStatus({ ...configured, ELEVENLABS_LLM: "claude-3-5-haiku" })).toEqual({
+      on: true,
+    });
+    expect(voiceStatus({ ...nonGoogle, VOICE_AI: "off" })).toHaveProperty("off");
   });
 
   it("voices every ElevenLabs caller as Vasanth unless overridden", () => {
@@ -57,7 +65,7 @@ describe("voice switch", () => {
 
 describe("ElevenLabs agent", () => {
   const node = liveCallNode(kycCall, "kyc-call")!;
-  const settings = elevenLabsSettingsFrom({});
+  const settings = elevenLabsSettingsFrom({ ELEVENLABS_LLM: "gpt-4o-mini" });
 
   it("is built on the server from the call, with the voice and audio formats the browser uses", () => {
     const config = elevenLabsAgentConfig(kycCall, node, "en", settings);
@@ -65,6 +73,9 @@ describe("ElevenLabs agent", () => {
     expect(agent.prompt.prompt).toContain("Rohan Mehra");
     expect(agent.prompt.prompt).toContain(TTS_TEXT_RULE);
     expect(agent.prompt.prompt).not.toContain("Accent:");
+    expect(agent.prompt.llm).toBe("gpt-4o-mini");
+    expect(agent.prompt.backup_llm_config).toEqual({ preference: "disabled" });
+    expect(config.platform_settings.analysis_llm).toBe("gpt-4o-mini");
     expect(agent.first_message).toBe("");
     expect(tts).toMatchObject({
       voice_id: "mZO7j3iU8BBwauLBkYSi",
@@ -236,6 +247,43 @@ const reportBody = {
   endedBy: "player",
   durationMs: 30_000,
 };
+
+describe("disconnected Gemini routes", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it.each(["off", "on"])(
+    "falls back with stale Gemini settings (ElevenLabs %s)",
+    async (enabled) => {
+      vi.stubEnv("VOICE_AI", "on");
+      vi.stubEnv("GEMINI_API_KEY", "legacy-key");
+      vi.stubEnv("VOICE_ELEVENLABS", enabled);
+      vi.stubEnv("ELEVENLABS_API_KEY", "elevenlabs-key");
+      vi.stubEnv("ELEVENLABS_LLM", "gemini-3.5-flash");
+      vi.stubEnv("OPENAI_API_KEY", "openai-key");
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValue(new Error("unexpected fetch"));
+      const { GET } = await import("@/app/api/call/status/route");
+      const token = await import("@/app/api/call/token/route");
+      const report = await import("@/app/api/call/report/route");
+      const post = (url: string, body: unknown) =>
+        new Request(url, {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+
+      expect(await (await GET()).json()).toEqual({ voice: false });
+      expect((await token.POST(post("http://x/api/call/token", ref))).status).toBe(503);
+      const review = await report.POST(post("http://x/api/call/report", reportBody));
+      expect(review.status).toBe(200);
+      expect(await review.json()).toMatchObject({ report: { analysed: false } });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    },
+  );
+});
 
 function judge(answer: unknown): JsonJudge & { prompts: string[] } {
   const prompts: string[] = [];

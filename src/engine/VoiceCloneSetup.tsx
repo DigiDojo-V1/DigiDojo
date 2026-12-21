@@ -223,9 +223,15 @@ export function VoiceCloneSetup({
       </div>
 
       <h1 className={`${DISPLAY} mt-6 text-[clamp(36px,9vw,56px)] leading-[0.95]`}>
-        {t("clone.title")}
+        {t(
+          step.kind === "checking" || step.kind === "offline"
+            ? "clone.offlineTitle"
+            : "clone.title",
+        )}
       </h1>
-      <p className="mt-4 text-lg leading-relaxed text-black/70">{t("clone.body")}</p>
+      {step.kind !== "checking" && step.kind !== "offline" && (
+        <p className="mt-4 text-lg leading-relaxed text-black/70">{t("clone.body")}</p>
+      )}
 
       {step.kind === "checking" && (
         <p className="mt-8 flex items-center gap-2 text-black/55">
@@ -235,9 +241,17 @@ export function VoiceCloneSetup({
 
       {step.kind === "offline" && (
         <div className="mt-8 flex flex-col gap-4">
-          <p className="rounded-2xl bg-black/[0.04] p-4 leading-snug text-black/70">
-            {t("clone.offline")}
-          </p>
+          <div className="rounded-2xl bg-black/[0.04] p-4 leading-snug text-black/70">
+            <p role="status">{t("clone.offline")}</p>
+            <a
+              href="https://github.com/DigiDojo-V1/DigiDojo/blob/main/scripts/voice-clone/README.md#in-the-app-clone-the-players-voice"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block font-medium underline underline-offset-4"
+            >
+              {t("clone.setupLink")}
+            </a>
+          </div>
           <button type="button" onClick={onDone} className={BIG_BUTTON}>
             {t("clone.continue")} <ArrowRight aria-hidden className="size-5" />
           </button>

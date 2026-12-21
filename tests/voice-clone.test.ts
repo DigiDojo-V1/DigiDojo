@@ -111,6 +111,9 @@ describe("the clone bridge (server side)", () => {
   it("is on by default in development only, and VOICE_CLONE_URL=off turns it off", () => {
     expect(voiceCloneUrl({ NODE_ENV: "development" })).toBe("http://127.0.0.1:8765");
     expect(voiceCloneUrl({ NODE_ENV: "production" })).toBeUndefined();
+    expect(
+      voiceCloneUrl({ NODE_ENV: "production", VOICE_CLONE_URL: "http://127.0.0.1:9000" }),
+    ).toBeUndefined();
     expect(voiceCloneUrl({ NODE_ENV: "development", VOICE_CLONE_URL: "off" })).toBeUndefined();
     expect(voiceCloneUrl({ VOICE_CLONE_URL: "http://127.0.0.1:9000/" })).toBe(
       "http://127.0.0.1:9000",
@@ -404,6 +407,25 @@ describe("pretrained audio (PRETRAINED_AUDIO=on)", () => {
     vi.stubEnv("PRETRAINED_AUDIO", "");
     vi.stubEnv("VOICE_CLONE_URL", "http://127.0.0.1:1");
     expect(await (await GET()).json()).toEqual({ ready: false, mode: "live" });
+  });
+
+  it("keeps both clone modes offline in production even with local settings present", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PRETRAINED_AUDIO", "on");
+    vi.stubEnv("VOICE_CLONE_URL", "http://127.0.0.1:8765");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected fetch"));
+    const { GET } = await import("@/app/api/voice-clone/status/route");
+    const { POST } = await import("@/app/api/voice-clone/route");
+    const pretrained = await import("@/app/api/voice-clone/pretrained/route");
+
+    expect(await (await GET()).json()).toEqual({ ready: false, mode: "live" });
+    expect((await POST(new Request("http://x/api/voice-clone", { method: "POST" }))).status).toBe(
+      503,
+    );
+    expect((await pretrained.GET(new Request("http://x/api/voice-clone/pretrained"))).status).toBe(
+      404,
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 
