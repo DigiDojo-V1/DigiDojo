@@ -9,7 +9,6 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
-![Gemini Live](https://img.shields.io/badge/Voice-Gemini%20Live-6872ff)
 ![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000?logo=vercel&logoColor=white)
 
 </div>
@@ -67,8 +66,8 @@ Not everything is a scam. Every dojo mixes in genuine messages, and false alarms
 ## What makes it different
 
 - **Real-feeling apps.** Instagram, Telegram, WhatsApp, Gmail, a professional-network inbox, SMS and phone calls, each with its real desktop layout on laptops and a phone layout on mobile.
-- **Live AI phone calls.** In the Authority dojo the scammer calls you. You talk back with your own voice, and the caller adapts, pressures and improvises in real time (Gemini Live). Afterwards, an AI review rates how you handled it.
-- **Voice cloning, demonstrated.** In Trust Me Bro, a "friend" in trouble sends voice notes that can be cloned from a few seconds of _your own_ voice (with the local voice server), to show how little audio a scammer needs.
+- **Interactive phone calls.** In the Authority dojo the scammer calls you. Play using reply options, or configure optional live voice calls with ElevenLabs and a GPT or Claude model.
+- **Voice cloning, demonstrated.** In Trust Me Bro, a "friend" in trouble sends voice notes. Run DigiDojo and its [voice server locally](scripts/voice-clone/README.md#in-the-app-clone-the-players-voice) to hear them in _your own_ voice. The hosted site uses stock voices.
 - **Explain it in your own words.** When you flag something, you can say why in a sentence, and AI marks it for bonus points.
 - **English and Hinglish**, switchable at any moment.
 - **Safe by design.** Every person, company and number is fictional. Nothing asks for a real OTP, PIN, card number or password, and nothing you type is stored.
@@ -80,7 +79,7 @@ Not everything is a scam. Every dojo mixes in genuine messages, and false alarms
 
 ## Built with
 
-Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Motion · Zustand · Zod · Vitest · Gemini Live API · OpenAI · Upstash Redis · Vercel
+Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Motion · Zustand · Zod · Vitest · OpenAI · Upstash Redis · Vercel
 
 Every scenario is plain typed data, validated by a Zod schema and played by one shared engine, so a new scam is a new file, not new code. 400+ tests check every scenario's structure, paths and red flags.
 
@@ -93,7 +92,7 @@ npm install
 npm run dev      # http://localhost:3000
 ```
 
-Needs Node 22 or newer. The AI features are optional: without API keys, calls fall back to reply options and everything else works. See [`docs/DEPLOY_AI.md`](docs/DEPLOY_AI.md) to turn them on.
+Needs Node 22 or newer. Calls use reply options by default. See [`docs/DEPLOY_AI.md`](docs/DEPLOY_AI.md) for optional AI features and [`scripts/voice-clone/README.md`](scripts/voice-clone/README.md) for local voice cloning.
 
 ## Docs
 

@@ -436,7 +436,7 @@ const en = {
   // Calls (scripted and live)
   "call.incoming": "Incoming call",
   "call.incomingVideo": "Incoming video call",
-  "call.answer": "Answer",
+  "call.answer": "Answer with reply options",
   "call.answerVoice": "Answer with your voice",
   "call.answerText": "Answer without mic (reply options)",
   "call.decline": "Decline",
@@ -470,7 +470,7 @@ const en = {
     "Use the made-up details on your card if you choose to share any. Never say your real ones.",
   "call.before.earphones": "Earphones work best, so the caller doesn't hear itself.",
   "call.before.privacy":
-    "Your voice goes to Google's Gemini to run the call. DigiDojo doesn't store it.",
+    "Your voice goes to ElevenLabs to run the call. DigiDojo doesn't store it.",
   "call.voiceUnavailable":
     "Live voice calls are off right now. You'll take this call with reply options instead.",
   "call.micDenied":
@@ -1070,6 +1070,7 @@ const hinglish: Partial<UiDict> = {
     `${name} ne tumhe ${from} chhod ke ${to} pe baat karne ko kaha.`,
 
   // Calls: DigiDojo's own words around the phone's call screen
+  "call.answer": "Reply options se answer karo",
   "call.answerVoice": "Apni awaaz se answer karo",
   "call.answerText": "Bina mic ke answer karo (reply options)",
   "call.details": "Meri details",
@@ -1089,7 +1090,7 @@ const hinglish: Partial<UiDict> = {
   "call.before.earphones":
     "Earphones best rehte hain, taaki caller ko apni hi awaaz wapas na sunai de.",
   "call.before.privacy":
-    "Call chalane ke liye tumhari awaaz Google ke Gemini ko jaati hai. DigiDojo use store nahi karta.",
+    "Call chalane ke liye tumhari awaaz ElevenLabs ko jaati hai. DigiDojo use store nahi karta.",
   "call.voiceUnavailable":
     "Live voice calls abhi band hain. Yeh call tum reply options ke saath loge.",
   "call.micDenied":

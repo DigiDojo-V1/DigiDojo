@@ -78,17 +78,19 @@ export function IncomingCall({
           </div>
         </div>
 
-        <div className="mx-4 mt-6 rounded-2xl bg-white/8 p-4 text-sm ring-1 ring-white/10">
-          <p className="mb-2 flex items-center gap-1.5 font-semibold">
-            <Info className="size-4" aria-hidden /> {t("call.before.title")}
-          </p>
-          <ul className="space-y-2 text-white/80">
-            <Tip icon={Mic}>{t("call.before.ai")}</Tip>
-            <Tip icon={ShieldCheck}>{t("call.before.details")}</Tip>
-            <Tip icon={Headphones}>{t("call.before.earphones")}</Tip>
-          </ul>
-          <p className="mt-3 text-xs text-white/50">{t("call.before.privacy")}</p>
-        </div>
+        {voiceAvailable === true && (
+          <div className="mx-4 mt-6 rounded-2xl bg-white/8 p-4 text-sm ring-1 ring-white/10">
+            <p className="mb-2 flex items-center gap-1.5 font-semibold">
+              <Info className="size-4" aria-hidden /> {t("call.before.title")}
+            </p>
+            <ul className="space-y-2 text-white/80">
+              <Tip icon={Mic}>{t("call.before.ai")}</Tip>
+              <Tip icon={ShieldCheck}>{t("call.before.details")}</Tip>
+              <Tip icon={Headphones}>{t("call.before.earphones")}</Tip>
+            </ul>
+            <p className="mt-3 text-xs text-white/50">{t("call.before.privacy")}</p>
+          </div>
+        )}
 
         <div className="mt-auto space-y-4 px-6 pt-6 pb-8">
           {(problem !== undefined || voiceAvailable === false) && (
