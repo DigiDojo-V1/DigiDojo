@@ -9,6 +9,7 @@ import { playableScenarioKeys, useDojoSummaries } from "@/components/layout/chro
 import { useHydrated, useProgressStore } from "@/engine/store";
 import { useT } from "@/i18n/hooks";
 import { LanguageToggle } from "@/i18n/LanguageToggle";
+import { CREDITS_HREF } from "@/lib/routes";
 
 /** Same horizontal padding for everything inside the big card, so content lines up. */
 export const CARD_PAD = "px-5 md:px-8 lg:px-10";
@@ -32,10 +33,18 @@ export function HomeShell({ children }: { children: ReactNode }) {
 
       <footer
         data-enter-late
-        className="flex items-center justify-center gap-2 px-4 py-4 text-center text-xs text-black/60"
+        className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-4 text-center text-xs text-black/60"
       >
-        <PhoneCall aria-hidden className="size-3.5 shrink-0 text-red-600" />
-        <span>{t("chrome.helpBody")}</span>
+        <div className="flex items-center justify-center gap-2">
+          <PhoneCall aria-hidden className="size-3.5 shrink-0 text-red-600" />
+          <span>{t("chrome.helpBody")}</span>
+        </div>
+        <Link
+          href={CREDITS_HREF}
+          className="tap-target underline underline-offset-2 hover:text-black"
+        >
+          {t("credits.title")}
+        </Link>
       </footer>
     </div>
   );
