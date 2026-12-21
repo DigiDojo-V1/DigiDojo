@@ -2,9 +2,11 @@
 
 import { ArrowRight, Check, Copy, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/i18n/hooks";
+import { CREDITS_HREF } from "@/lib/routes";
 import { EntranceLink } from "../EntranceLink";
 import { clamp, easeOutCubic, lerp } from "../camera";
 import { useEngine, WorldNode, type NodeFrame } from "../engine";
@@ -299,6 +301,9 @@ export function Finale() {
           <EntranceLink className="tap-target hover:opacity-100">
             {t("landing.footer.openApp")}
           </EntranceLink>
+          <Link href={CREDITS_HREF} className="tap-target hover:underline focus-visible:underline">
+            {t("credits.title")}
+          </Link>
           <span>{t("landing.footer.simulation")}</span>
           <span>{t("landing.footer.copyright")}</span>
         </nav>

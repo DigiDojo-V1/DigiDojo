@@ -18,6 +18,7 @@ const en = {
   "nav.back": "Back",
   "nav.backToHome": "Back to home",
   "nav.backToDojo": "Back to dojo",
+  "credits.title": "Credits",
   "language.label": "Language",
   "simulation.badge": "Simulation",
   "simulation.badgeAria": "This is a simulation",
