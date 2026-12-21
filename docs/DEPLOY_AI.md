@@ -72,7 +72,7 @@ To opt into live calls, set all three variables:
 
 - `VOICE_ELEVENLABS=on`
 - `ELEVENLABS_API_KEY` with the ElevenLabs Agents write permission
-- `ELEVENLABS_LLM` to an explicit GPT or Claude model supported by ElevenLabs (for example, `gpt-4o-mini`). Unset, Gemini and automatic model selections keep live calls off.
+- `ELEVENLABS_LLM` to an explicit GPT or Claude model supported by ElevenLabs (for example, `gpt-4o-mini`). Unset, Gemini and automatic model selections keep live calls off. The agent also uses that model for post-call analysis and disables [ElevenLabs' default backup sequence](https://elevenlabs.io/docs/eleven-agents/customization/llm/llm-cascading), which includes Gemini.
 
 `VOICE_AI=off` switches live calls off. When enabled, the server builds the caller's config from the scenario and gives the browser a signed ElevenLabs conversation URL. Use `OPENAI_API_KEY` for optional call reviews. Without it, the debrief uses the transcript scorer.
 

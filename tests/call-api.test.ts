@@ -73,6 +73,9 @@ describe("ElevenLabs agent", () => {
     expect(agent.prompt.prompt).toContain("Rohan Mehra");
     expect(agent.prompt.prompt).toContain(TTS_TEXT_RULE);
     expect(agent.prompt.prompt).not.toContain("Accent:");
+    expect(agent.prompt.llm).toBe("gpt-4o-mini");
+    expect(agent.prompt.backup_llm_config).toEqual({ preference: "disabled" });
+    expect(config.platform_settings.analysis_llm).toBe("gpt-4o-mini");
     expect(agent.first_message).toBe("");
     expect(tts).toMatchObject({
       voice_id: "mZO7j3iU8BBwauLBkYSi",

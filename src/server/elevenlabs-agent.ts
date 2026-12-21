@@ -74,6 +74,8 @@ export function elevenLabsAgentConfig(
         prompt: {
           prompt: agentInstructions(scenario, node, locale, "text-to-speech"),
           llm: settings.llm,
+          // The provider's default backup sequence includes Gemini.
+          backup_llm_config: { preference: "disabled" as const },
           temperature: LIVE_TEMPERATURE,
           tools: clientTools(node),
         },
@@ -94,7 +96,7 @@ export function elevenLabsAgentConfig(
       },
     },
     // Only signed URLs from our server can open a conversation.
-    platform_settings: { auth: { enable_auth: true } },
+    platform_settings: { auth: { enable_auth: true }, analysis_llm: settings.llm },
   };
 }
 
